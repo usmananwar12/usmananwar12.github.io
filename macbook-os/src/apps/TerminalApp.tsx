@@ -217,6 +217,8 @@ export const TerminalApp: React.FC<TerminalAppProps> = ({ onOpenApp, onSetTheme 
           audits: 'security',
           chainsec: 'security',
           safari: 'safari',
+          spotify: 'spotify',
+          music: 'spotify',
           resume: 'resume',
           cv: 'resume',
           mail: 'mail',

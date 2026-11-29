@@ -15,6 +15,7 @@ const dockApps: DockItem[] = [
   { id: 'terminal', label: 'Terminal' },
   { id: 'security', label: 'ChainSec Audits' },
   { id: 'safari', label: 'Safari (Work)' },
+  { id: 'spotify', label: 'Spotify' },
   { id: 'resume', label: 'Resume.pdf' },
   { id: 'mail', label: 'Mail (Contact)' },
   { id: 'settings', label: 'System Settings' },

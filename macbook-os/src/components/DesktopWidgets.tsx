@@ -34,7 +34,7 @@ export const DesktopWidgets: React.FC<DesktopWidgetsProps> = ({ onOpenApp }) => 
         {/* Identity & Live Status Widget */}
         <div className="mac-widget widget-profile" onClick={() => onOpenApp('notes', 'about')}>
           <div className="widget-top-row">
-            <span className="widget-avatar">UA</span>
+            <img src={profile.avatar} alt={profile.name} className="widget-avatar-img" draggable={false} />
             <div className="widget-live-pill">
               <span className="live-dot" />
               <span>Shipping</span>

@@ -33,7 +33,7 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({
     <div className="settings-app">
       {/* Profile Card */}
       <div className="set-profile-card">
-        <div className="set-avatar">UA</div>
+        <img src={profile.avatar} alt={profile.name} className="set-avatar-img" draggable={false} />
         <div>
           <h3>{profile.name}</h3>
           <p>

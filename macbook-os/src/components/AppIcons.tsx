@@ -68,20 +68,33 @@ export const AppIcon: React.FC<AppIconProps> = ({ id, size = 48 }) => {
       return (
         <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
           <defs>
-            <linearGradient id="vscBg" x1="0" y1="0" x2="64" y2="64">
-              <stop offset="0%" stopColor="#1e293b" />
-              <stop offset="100%" stopColor="#0f172a" />
+            <linearGradient id="vscBg" x1="0" y1="0" x2="0" y2="64">
+              <stop offset="0%" stopColor="#1e2430" />
+              <stop offset="100%" stopColor="#0f131a" />
             </linearGradient>
-            <linearGradient id="vscBlue" x1="14" y1="12" x2="52" y2="52">
-              <stop offset="0%" stopColor="#38bdf8" />
-              <stop offset="100%" stopColor="#0284c7" />
+            <linearGradient id="vscRight" x1="75" y1="0" x2="75" y2="100" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#32b5f7" />
+              <stop offset="100%" stopColor="#1f9cf0" />
             </linearGradient>
           </defs>
           <rect width="64" height="64" rx="15" fill="url(#vscBg)" />
-          <path d="M44.5 13L52 16.6V47.4L44.5 51L22 32L44.5 13Z" fill="url(#vscBlue)" />
-          <path d="M44.5 13L22 32L14.5 26.2L12 28.4L18.5 32L12 35.6L14.5 37.8L22 32L44.5 51V13Z" fill="#0ea5e9" />
-          <path d="M44.5 13L25.5 32L44.5 51L52 47.4V16.6L44.5 13Z" fill="#38bdf8" fillOpacity="0.88" />
-          <path d="M14.5 24.5L26 32L14.5 39.5L11.5 36.7L18 32L11.5 27.3L14.5 24.5Z" fill="#7dd3fc" />
+          <g transform="translate(12, 12) scale(0.4)">
+            {/* Bottom-left to top-right ribbon */}
+            <path
+              d="M96.46 10.79L75.85 0.87C73.47-0.28 70.61 0.21 68.74 2.08L2.94 62.08C0.37 64.42 0.37 68.47 2.94 70.8L8.32 75.69C10.42 77.6 13.6 77.74 15.86 76.02L90.47 19.41C94.37 16.45 100 19.23 100 24.13V23.89C100 18.29 98.79 11.91 96.46 10.79Z"
+              fill="#0065A9"
+            />
+            {/* Top-left to bottom-right ribbon */}
+            <path
+              d="M96.46 89.21L75.85 99.13C73.47 100.28 70.61 99.79 68.74 97.92L2.94 37.92C0.37 35.58 0.37 31.53 2.94 29.2L8.32 24.31C10.42 22.4 13.6 22.26 15.86 23.98L90.47 80.59C94.37 83.55 100 80.77 100 75.87V76.11C100 81.71 98.79 88.09 96.46 89.21Z"
+              fill="#007ACC"
+            />
+            {/* Right vertical bar */}
+            <path
+              d="M75.85 99.13C73.47 100.28 70.61 99.79 68.74 97.92C72.07 101.25 77.78 98.89 77.78 94.18V5.82C77.78 1.11 72.07-1.25 68.74 2.08C70.61 0.21 73.47-0.28 75.85 0.87L96.46 10.79C98.63 11.83 100 14.02 100 16.42V83.58C100 85.98 98.63 88.17 96.46 89.21L75.85 99.13Z"
+              fill="url(#vscRight)"
+            />
+          </g>
           <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" stroke="white" strokeOpacity="0.16" strokeWidth="1.5" />
         </svg>
       );
@@ -151,6 +164,33 @@ export const AppIcon: React.FC<AppIconProps> = ({ id, size = 48 }) => {
           <polygon points="20,44 29,29 35,35" fill="#ffffff" />
           <circle cx="32" cy="32" r="2.2" fill="#cbd5e1" />
           <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" stroke="black" strokeOpacity="0.08" strokeWidth="1.5" />
+        </svg>
+      );
+
+    case 'spotify':
+      return (
+        <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="spTileBg" x1="0" y1="0" x2="0" y2="64">
+              <stop offset="0%" stopColor="#1f2328" />
+              <stop offset="100%" stopColor="#0a0c0e" />
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="15" fill="url(#spTileBg)" />
+          <circle cx="32" cy="32" r="22" fill="#1DB954" />
+          <path
+            d="M42.7 28.9C36.3 25.1 25.8 24.8 19.8 26.6C18.8 26.9 17.8 26.3 17.5 25.4C17.2 24.4 17.8 23.4 18.7 23.1C25.7 21 37.3 21.4 44.6 25.8C45.5 26.3 45.8 27.4 45.2 28.3C44.7 29.2 43.6 29.4 42.7 28.9Z"
+            fill="#0a0c0e"
+          />
+          <path
+            d="M41.7 34.7C41.2 35.4 40.3 35.6 39.6 35.2C34.2 31.9 26.1 30.9 19.9 32.8C19.1 33 18.2 32.6 18 31.8C17.7 31 18.2 30.1 19 29.9C26.1 27.7 35.1 28.8 41.3 32.6C42 33 42.2 34 41.7 34.7Z"
+            fill="#0a0c0e"
+          />
+          <path
+            d="M39.3 40.1C38.9 40.7 38.2 40.9 37.6 40.5C32.9 37.7 27 37 20.1 38.6C19.4 38.8 18.8 38.3 18.6 37.7C18.5 37 18.9 36.4 19.6 36.2C27.2 34.5 33.7 35.2 39 38.4C39.6 38.8 39.7 39.5 39.3 40.1Z"
+            fill="#0a0c0e"
+          />
+          <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" stroke="white" strokeOpacity="0.14" strokeWidth="1.5" />
         </svg>
       );
 

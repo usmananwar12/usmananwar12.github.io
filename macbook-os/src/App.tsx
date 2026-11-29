@@ -6,6 +6,7 @@ import { ResumeApp } from './apps/ResumeApp';
 import { SafariApp } from './apps/SafariApp';
 import { SecurityApp } from './apps/SecurityApp';
 import { SettingsApp } from './apps/SettingsApp';
+import { SpotifyApp } from './apps/SpotifyApp';
 import { TerminalApp } from './apps/TerminalApp';
 import { TrashApp } from './apps/TrashApp';
 import { VSCodeApp } from './apps/VSCodeApp';
@@ -28,6 +29,7 @@ const APP_TITLES: Record<AppId, string> = {
   terminal: 'Terminal — usman@macbook — -zsh',
   security: 'ChainSec — Smart Contract Audit Lab',
   safari: 'Safari — Usman Anwar',
+  spotify: 'Spotify — Usman’s Rotation',
   resume: 'Preview — Usman_Anwar_Resume.pdf',
   mail: 'Mail — Contact Usman',
   settings: 'System Settings',
@@ -41,6 +43,7 @@ const APP_SHORT_NAME: Record<AppId, string> = {
   terminal: 'Terminal',
   security: 'ChainSec',
   safari: 'Safari',
+  spotify: 'Spotify',
   resume: 'Preview',
   mail: 'Mail',
   settings: 'System Settings',
@@ -62,6 +65,7 @@ function createInitialWindows(): Record<AppId, WindowState> {
   const termPos = center(740, 470, 54, 28);
   const secPos = center(860, 590, -10, 4);
   const safPos = center(860, 560, 26, 12);
+  const spotPos = center(900, 610, -14, 10);
   const resPos = center(780, 620, 0, -4);
   const mailPos = center(780, 520, -20, 18);
   const setPos = center(680, 540, 18, 0);
@@ -145,6 +149,19 @@ function createInitialWindows(): Record<AppId, WindowState> {
       height: Math.min(560, vh - 140),
       minWidth: 540,
       minHeight: 380,
+    },
+    spotify: {
+      id: 'spotify',
+      title: APP_TITLES.spotify,
+      isOpen: false,
+      isMinimized: false,
+      isMaximized: false,
+      zIndex: 1,
+      ...spotPos,
+      width: Math.min(900, vw - 48),
+      height: Math.min(610, vh - 130),
+      minWidth: 580,
+      minHeight: 420,
     },
     resume: {
       id: 'resume',
@@ -423,6 +440,7 @@ export function App() {
             {win.id === 'terminal' && <TerminalApp onOpenApp={openApp} onSetTheme={setTheme} />}
             {win.id === 'security' && <SecurityApp />}
             {win.id === 'safari' && <SafariApp />}
+            {win.id === 'spotify' && <SpotifyApp />}
             {win.id === 'resume' && <ResumeApp />}
             {win.id === 'mail' && <MailApp />}
             {win.id === 'settings' && (

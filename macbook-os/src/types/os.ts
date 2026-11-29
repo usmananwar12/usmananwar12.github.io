@@ -5,6 +5,7 @@ export type AppId =
   | 'terminal'
   | 'security'
   | 'safari'
+  | 'spotify'
   | 'resume'
   | 'mail'
   | 'settings'

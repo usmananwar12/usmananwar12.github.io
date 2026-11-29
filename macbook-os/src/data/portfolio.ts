@@ -45,6 +45,7 @@ export interface Audit {
 export const profile = {
   name: 'Usman Anwar',
   shortName: 'Usman',
+  avatar: '/usman-dp.jpg',
   handle: 'usman.anwar.eth',
   username: 'usman',
   hostname: 'Usman-MacBook-Pro',
@@ -91,6 +92,7 @@ export const profile = {
     linkedin: 'https://www.linkedin.com/in/musman-anwar',
     x: 'https://x.com/Usman_Anwar9957',
     telegram: 'https://t.me/usmananwar9957',
+    spotify: 'https://open.spotify.com/user/roe2e07z6342yj0qats47bg6k?si=c64b0a9e122a4db8',
     email: 'usmananwar9957@gmail.com',
   },
   macSpecs: {

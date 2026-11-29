@@ -19,8 +19,7 @@ export const AboutMacModal: React.FC<AboutMacModalProps> = ({ isOpen, onClose, o
         </button>
 
         <div className="about-mac-emblem">
-          <div className="about-mac-ring" />
-          <span>UA</span>
+          <img src={profile.avatar} alt={profile.name} className="about-mac-img" draggable={false} />
         </div>
 
         <h2>{profile.name}</h2>

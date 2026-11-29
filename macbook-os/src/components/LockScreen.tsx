@@ -80,7 +80,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({ wallpaper, onUnlock }) =
       <div className="lock-user-block">
         <div className="lock-avatar" onClick={triggerUnlock} role="button" tabIndex={0}>
           <div className="lock-avatar-ring" />
-          <span className="lock-avatar-initials">UA</span>
+          <img src={profile.avatar} alt={profile.name} className="lock-avatar-img" draggable={false} />
           <span className="lock-verified-badge" title="Verified Web3 Engineer">
             <ShieldCheck size={14} />
           </span>
