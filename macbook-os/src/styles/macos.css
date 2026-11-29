@@ -571,6 +571,7 @@ a {
 }
 
 .mb-dropdown button,
+.mb-dropdown .mb-menu-link,
 .desktop-ctx-menu button {
   display: flex;
   justify-content: space-between;
@@ -587,6 +588,7 @@ a {
 }
 
 .mb-dropdown button:hover,
+.mb-dropdown .mb-menu-link:hover,
 .desktop-ctx-menu button:hover {
   background: var(--accent);
   color: #ffffff;

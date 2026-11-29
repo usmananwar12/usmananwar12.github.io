@@ -276,7 +276,6 @@ export const stack: StackGroup[] = [
       { name: 'VS Code', tier: 'core' },
       { name: 'Scarb', tier: 'working' },
       { name: 'Starknet Foundry', tier: 'working' },
-      { name: 'Claude Code', tier: 'working' },
     ],
   },
 ];

@@ -102,6 +102,16 @@ export const MenuBar: React.FC<MenuBarProps> = ({
               <button type="button" onClick={() => runAction(onOpenAboutMac)}>
                 About This Mac
               </button>
+              <a
+                href={profile.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mb-menu-link"
+                onClick={() => setOpenMenu(null)}
+              >
+                <span>Classic Portfolio (usmananwar.me)</span>
+                <kbd>↗</kbd>
+              </a>
               <div className="mb-sep" />
               <button type="button" onClick={() => runAction(() => onOpenApp('settings'))}>
                 System Settings...

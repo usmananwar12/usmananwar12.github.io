@@ -35,10 +35,16 @@ const nav = [
     </nav>
 
     <div class="actions">
-      <div class="net-pill mono" aria-hidden="true" title="Multi-chain builder">
-        <span class="live"></span>
-        <span>5 CHAINS</span>
-      </div>
+      <a
+        href="https://mac.usmananwar.me"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="mac-pill mono"
+        title="Explore Usman's interactive MacBook portfolio"
+      >
+        <span class="live" aria-hidden="true"></span>
+        <span>MY MAC ↗</span>
+      </a>
       <button class="theme-btn" type="button" aria-label="Switch to light theme" data-theme-toggle>
         <svg class="sun" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
           <circle cx="12" cy="12" r="4"></circle>
@@ -71,9 +77,17 @@ const nav = [
   <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile" data-menu hidden>
     <ul class="container">
       {
-        [...nav, { href: '/#contact', id: 'contact', label: 'Contact' }].map((item, i) => (
+        [
+          ...nav,
+          { href: '/#contact', id: 'contact', label: 'Contact' },
+          { href: 'https://mac.usmananwar.me', id: 'mac', label: 'Explore My Mac ↗' },
+        ].map((item, i) => (
           <li>
-            <a href={item.href}>
+            <a
+              href={item.href}
+              target={item.id === 'mac' ? '_blank' : undefined}
+              rel={item.id === 'mac' ? 'noopener noreferrer' : undefined}
+            >
               <span class="mono m-idx">0{i + 1}</span>
               <span>{item.label}</span>
             </a>
@@ -173,20 +187,31 @@ const nav = [
     gap: 10px;
   }
 
-  .net-pill {
+  .mac-pill {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     height: 32px;
-    padding: 0 11px;
+    padding: 0 12px;
     border-radius: 999px;
-    border: 1px solid rgb(var(--accent-rgb) / 0.24);
-    background: rgb(var(--accent-rgb) / 0.06);
+    border: 1px solid rgb(var(--accent-rgb) / 0.34);
+    background: rgb(var(--accent-rgb) / 0.08);
     font-size: 11px;
     letter-spacing: 0.06em;
     color: var(--accent-text);
+    transition:
+      background 0.25s var(--ease),
+      border-color 0.25s var(--ease),
+      transform 0.25s var(--spring),
+      box-shadow 0.25s var(--ease);
   }
-  .net-pill .live {
+  .mac-pill:hover {
+    background: rgb(var(--accent-rgb) / 0.16);
+    border-color: rgb(var(--accent-rgb) / 0.6);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px -8px rgb(var(--accent-rgb) / 0.55);
+  }
+  .mac-pill .live {
     width: 6px;
     height: 6px;
   }
@@ -313,7 +338,7 @@ const nav = [
   }
 
   @media (max-width: 1020px) {
-    .net-pill {
+    .mac-pill {
       display: none;
     }
   }

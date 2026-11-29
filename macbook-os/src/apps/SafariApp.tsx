@@ -90,6 +90,10 @@ export const SafariApp: React.FC = () => {
             </div>
 
             <div className="safari-favorites">
+              <a href={profile.url} target="_blank" rel="noopener noreferrer" className="saf-fav">
+                <strong>Classic Portfolio</strong>
+                <span>usmananwar.me ↗</span>
+              </a>
               <a href={profile.links.github} target="_blank" rel="noopener noreferrer" className="saf-fav">
                 <strong>GitHub (Main)</strong>
                 <span>@usmananwar11 ↗</span>
