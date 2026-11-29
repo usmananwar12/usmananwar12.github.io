@@ -697,12 +697,12 @@ a {
 
 .cc-wallpapers {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 7px;
 }
 
 .cc-wp-swatch {
-  height: 32px;
+  height: 44px;
   border-radius: 8px;
   border: 2px solid transparent;
   cursor: pointer;

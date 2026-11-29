@@ -204,7 +204,7 @@ function createInitialWindows(): Record<AppId, WindowState> {
 export function App() {
   const [locked, setLocked] = useState(true);
   const [theme, setTheme] = useState<ThemeMode>('dark');
-  const [wallpaper, setWallpaper] = useState<WallpaperId>('event-horizon');
+  const [wallpaper, setWallpaper] = useState<WallpaperId>('macbook-pro-black');
   const [accent, setAccent] = useState<AccentId>('cyan');
   const [brightness, setBrightness] = useState(100);
   const [dockMagnification, setDockMagnification] = useState(true);

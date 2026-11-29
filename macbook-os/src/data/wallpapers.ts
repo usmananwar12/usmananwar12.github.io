@@ -11,6 +11,22 @@ export interface WallpaperOption {
 
 export const wallpapers: WallpaperOption[] = [
   {
+    id: 'macbook-pro-black',
+    name: 'MacBook Pro Black',
+    subtitle: 'Space Black M3 Pro · 8K default',
+    kind: 'image',
+    image: '/wallpapers/M3-MacBook-Pro-Wallpaper-8K.png',
+    previewStyle: "url('/wallpapers/M3-MacBook-Pro-Wallpaper-8K.png') center/cover no-repeat",
+  },
+  {
+    id: 'max-verstappen',
+    name: 'Max Verstappen F1',
+    subtitle: 'Red Bull Racing · Smoky F1 Edition',
+    kind: 'image',
+    image: '/wallpapers/smoky-f1-race-wallpaper-44526.jpg',
+    previewStyle: "url('/wallpapers/smoky-f1-race-wallpaper-44526.jpg') center/cover no-repeat",
+  },
+  {
     id: 'event-horizon',
     name: 'Event Horizon',
     subtitle: 'Gargantua black hole in deep obsidian space',

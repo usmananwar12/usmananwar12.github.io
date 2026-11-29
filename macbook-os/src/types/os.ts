@@ -15,6 +15,8 @@ export type ThemeMode = 'dark' | 'light';
 export type AccentId = 'blue' | 'cyan' | 'purple' | 'emerald' | 'orange';
 
 export type WallpaperId =
+  | 'macbook-pro-black'
+  | 'max-verstappen'
   | 'event-horizon'
   | 'obsidian-topo'
   | 'midnight-tokyo'
