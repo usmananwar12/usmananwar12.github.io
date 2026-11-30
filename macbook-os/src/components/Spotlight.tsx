@@ -40,7 +40,7 @@ export const Spotlight: React.FC<SpotlightProps> = ({
       { id: 'app-vscode', title: 'VS Code', subtitle: 'Tech stack, Solidity & Cairo code', category: 'App', appId: 'vscode' },
       { id: 'app-terminal', title: 'Terminal', subtitle: 'Interactive Zsh CLI (whoami, projects, audits)', category: 'App', appId: 'terminal' },
       { id: 'app-security', title: 'ChainSec Audit Lab', subtitle: 'Smart contract security & PayMate audit', category: 'App', appId: 'security' },
-      { id: 'app-safari', title: 'Safari', subtitle: 'Featured links, GitHub & ecosystems', category: 'App', appId: 'safari' },
+      { id: 'app-safari', title: 'Safari', subtitle: 'Browse usmananwar.me, GitHub & ecosystems', category: 'App', appId: 'safari' },
       { id: 'app-spotify', title: 'Spotify', subtitle: 'Tame Impala, Billie Eilish, Lana Del Rey, Bayaan, Havi & playlists', category: 'App', appId: 'spotify' },
       { id: 'app-resume', title: 'Resume.pdf', subtitle: 'Preview & print Usman Anwar CV', category: 'App', appId: 'resume' },
       { id: 'app-mail', title: 'Mail — Contact Usman', subtitle: 'usmananwar9957@gmail.com & socials', category: 'App', appId: 'mail' },

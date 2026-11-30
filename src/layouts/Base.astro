@@ -81,6 +81,21 @@ const personLd = {
         root.dataset.theme = theme;
         var meta = document.querySelector('[data-theme-color]');
         if (meta) meta.setAttribute('content', theme === 'light' ? '#f3f6fc' : '#04060d');
+        if (window.self !== window.top) {
+          try {
+            var params = new URLSearchParams(window.location.search);
+            if (params.get('embed') === 'mac') {
+              sessionStorage.setItem('macEmbed', '1');
+            }
+            if (params.get('embed') === 'mac' || sessionStorage.getItem('macEmbed') === '1') {
+              root.dataset.macEmbed = 'true';
+            }
+          } catch (e) {
+            if (window.location.search.indexOf('embed=mac') !== -1) {
+              root.dataset.macEmbed = 'true';
+            }
+          }
+        }
       })();
     </script>
   </head>
@@ -264,6 +279,25 @@ const personLd = {
           { threshold: 0.4 },
         );
         counters.forEach((c) => cio.observe(c));
+      }
+
+      // 5. Notify parent window (e.g. mac.usmananwar.me Safari) of route changes when embedded
+      if (window.self !== window.top) {
+        const notifyParentNav = () => {
+          try {
+            window.parent.postMessage(
+              {
+                type: 'usman-site-nav',
+                path: `${window.location.pathname}${window.location.hash}`,
+                title: document.title,
+              },
+              '*',
+            );
+          } catch {}
+        };
+        notifyParentNav();
+        window.addEventListener('hashchange', notifyParentNav);
+        window.addEventListener('popstate', notifyParentNav);
       }
     </script>
   </body>

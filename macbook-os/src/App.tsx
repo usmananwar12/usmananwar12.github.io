@@ -64,7 +64,7 @@ function createInitialWindows(): Record<AppId, WindowState> {
   const vscodePos = center(900, 580, 12, 16);
   const termPos = center(740, 470, 54, 28);
   const secPos = center(860, 590, -10, 4);
-  const safPos = center(860, 560, 26, 12);
+  const safPos = center(980, 620, 16, 4);
   const spotPos = center(900, 610, -14, 10);
   const resPos = center(780, 620, 0, -4);
   const mailPos = center(780, 520, -20, 18);
@@ -145,8 +145,8 @@ function createInitialWindows(): Record<AppId, WindowState> {
       isMaximized: false,
       zIndex: 1,
       ...safPos,
-      width: Math.min(860, vw - 48),
-      height: Math.min(560, vh - 140),
+      width: Math.min(980, vw - 48),
+      height: Math.min(620, vh - 130),
       minWidth: 540,
       minHeight: 380,
     },
@@ -439,7 +439,12 @@ export function App() {
             {win.id === 'vscode' && <VSCodeApp payload={win.payload} />}
             {win.id === 'terminal' && <TerminalApp onOpenApp={openApp} onSetTheme={setTheme} />}
             {win.id === 'security' && <SecurityApp />}
-            {win.id === 'safari' && <SafariApp />}
+            {win.id === 'safari' && (
+              <SafariApp
+                isActive={activeAppId === win.id}
+                onFocus={() => focusWindow('safari')}
+              />
+            )}
             {win.id === 'spotify' && <SpotifyApp />}
             {win.id === 'resume' && <ResumeApp />}
             {win.id === 'mail' && <MailApp />}

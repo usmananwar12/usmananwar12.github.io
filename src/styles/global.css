@@ -649,3 +649,9 @@ ol {
     gap: 14px;
   }
 }
+
+/* Hide recursive links to mac.usmananwar.me when embedded inside MacBook OS Safari */
+html[data-mac-embed='true'] a[href*='mac.usmananwar.me'],
+html[data-mac-embed='true'] li:has(> a[href*='mac.usmananwar.me']) {
+  display: none !important;
+}
