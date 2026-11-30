@@ -87,13 +87,17 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({
       dragRef.current = null;
       resizeRef.current = null;
       document.body.style.userSelect = '';
+      document.body.classList.remove('is-window-interacting');
     };
 
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
+      document.body.classList.remove('is-window-interacting');
     };
   }, [win.id, win.minWidth, win.minHeight, win.width, onUpdateBounds]);
 
@@ -111,6 +115,7 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({
       origY: win.y,
     };
     document.body.style.userSelect = 'none';
+    document.body.classList.add('is-window-interacting');
   };
 
   const startResize = (dir: ResizeDir) => (e: React.PointerEvent) => {
@@ -127,6 +132,7 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({
       origH: win.height,
     };
     document.body.style.userSelect = 'none';
+    document.body.classList.add('is-window-interacting');
   };
 
   const style: React.CSSProperties = win.isMaximized
