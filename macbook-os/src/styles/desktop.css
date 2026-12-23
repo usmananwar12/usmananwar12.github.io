@@ -1,0 +1,165 @@
+/* ==========================================================================
+   The desktop (components/DesktopWidgets.tsx, components/desktop/*)
+   The surface under every window: files, selection, rubber band.
+   Widgets are styled in desktop-widgets.css.
+   ========================================================================== */
+.desktop-stage {
+  position: relative;
+  z-index: var(--z-desktop);
+  width: 100%;
+  height: 100%;
+}
+
+.desktop-surface {
+  /* Local: Finder's desktop metrics and the colours it draws over a wallpaper. Mirrored in desktop/grid.ts. */
+  --desktop-cell-w: 104px;
+  --desktop-cell-h: 112px;
+  --desktop-icon-backing: rgba(118, 118, 128, 0.4);
+  --desktop-selection-inactive: rgba(116, 116, 124, 0.86);
+  --desktop-label-shadow: 0 1px 2px rgba(0, 0, 0, 0.72), 0 0 5px rgba(0, 0, 0, 0.42);
+  --desktop-icon-shadow: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.4)) drop-shadow(0 5px 9px rgba(0, 0, 0, 0.22));
+
+  position: absolute;
+  inset: var(--menubar-h) 0 0 0;
+  z-index: 0;
+  overflow: hidden;
+  outline: none;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  font-size: var(--text-base);
+}
+
+/* ── Icons ────────────────────────────────────────────────────────────────── */
+.desktop-icons {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The button is the whole grid cell, but only the artwork and the name take the pointer:
+   a click between two icons lands on the desktop, as it does in Finder. */
+.desktop-icon {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: var(--desktop-cell-w);
+  height: var(--desktop-cell-h);
+  padding: 3px 0 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: #fff;
+  font: inherit;
+  cursor: default;
+  pointer-events: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.desktop-icon-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 7px;
+  pointer-events: auto;
+}
+
+.desktop-icon-art > svg,
+.desktop-icon-app {
+  display: block;
+  filter: var(--desktop-icon-shadow);
+}
+
+.desktop-icon-art > .desktop-icon-alias {
+  position: absolute;
+  left: 5px;
+  bottom: 5px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+
+.desktop-icon-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: 100%;
+  padding: 1px 2px 2px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-shadow: var(--desktop-label-shadow);
+}
+
+.desktop-icon-name {
+  padding: 1px 5px 2px;
+  border-radius: 5px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  pointer-events: auto;
+}
+
+/* Selected, as Finder draws it: a soft backing behind the artwork, the name on the accent colour. */
+.desktop-icon.is-selected .desktop-icon-art {
+  background: var(--desktop-icon-backing);
+}
+
+.desktop-icon.is-selected .desktop-icon-name {
+  background: var(--accent);
+  color: var(--text-on-accent);
+  text-shadow: none;
+}
+
+/* A window is frontmost: the selection stays, but drained of the accent. */
+.desktop-surface:not(.is-front) .desktop-icon.is-selected .desktop-icon-name {
+  background: var(--desktop-selection-inactive);
+}
+
+/* ── Dragging: a translucent image of the icons follows the pointer; the icons stay where they are ── */
+.desktop-drag-image {
+  position: absolute;
+  inset: 0;
+  opacity: 0.66;
+  pointer-events: none;
+  will-change: translate;
+}
+
+/* ── The "open" ghost: a copy of the artwork that zooms out of the icon ───── */
+.desktop-ghosts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.desktop-icon-ghost {
+  position: absolute;
+  background: none !important;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* ── Rubber band ──────────────────────────────────────────────────────────── */
+.desktop-band {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  border: 1px solid rgba(var(--accent-rgb), 0.9);
+  background: rgba(var(--accent-rgb), 0.2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.desktop-band.is-active {
+  opacity: 1;
+  transition: none;
+}

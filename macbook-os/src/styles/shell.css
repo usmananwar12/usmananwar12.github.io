@@ -1,0 +1,65 @@
+/* ==========================================================================
+   The desktop shell (App.tsx): the root of everything behind the lock screen
+   ========================================================================== */
+.macos-desktop-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  transform-origin: 50% 50%;
+  /* Unlock: the desktop settles in from slightly too large, as the lock screen fades above it. */
+  transition:
+    transform var(--duration-scene) var(--ease-out),
+    opacity var(--duration-base) var(--ease-standard),
+    visibility 0s;
+}
+
+/* Locked or asleep: still mounted, so no app loses state, but not painted. */
+.macos-desktop-shell.is-behind-lock {
+  transform: scale(1.045);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    transform var(--duration-base) var(--ease-in),
+    opacity var(--duration-base) var(--ease-in),
+    visibility 0s var(--duration-base);
+}
+
+/* Sleep, restart and shut down are the display dimming, not the lock transition: no zoom, a slower fade. */
+.macos-desktop-shell.is-behind-lock.is-asleep {
+  transform: none;
+  transition:
+    opacity 400ms var(--ease-in),
+    visibility 0s 400ms;
+}
+
+/* Launchpad takes the whole screen: the menu bar steps aside, as on a real Mac. */
+.macos-menubar {
+  transition:
+    opacity var(--duration-base) var(--ease-standard),
+    transform var(--duration-base) var(--ease-out);
+}
+
+.macos-desktop-shell[data-overlay='launchpad'] .macos-menubar {
+  opacity: 0;
+  transform: translateY(-100%);
+  pointer-events: none;
+  transition-timing-function: var(--ease-in);
+}
+
+/* Banners wait their turn while Launchpad or Mission Control owns the screen. */
+.nbanner-stack {
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.macos-desktop-shell[data-overlay='launchpad'] .nbanner-stack,
+.macos-desktop-shell[data-overlay='mission-control'] .nbanner-stack {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* While a window is being dragged or resized, embedded pages must not swallow the pointer. */
+body.is-window-interacting iframe {
+  pointer-events: none;
+}

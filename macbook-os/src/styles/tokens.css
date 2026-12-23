@@ -1,0 +1,210 @@
+/* ==========================================================================
+   UsmanOS design tokens
+   Every colour, material, radius, shadow and motion curve in the OS comes
+   from here. Components never hard-code these; they read the variables.
+   ========================================================================== */
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter', system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
+  --font-rounded: ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Monaco, monospace;
+
+  /* Accent: set from System Settings by App.tsx */
+  --accent: #0a84ff;
+  --accent-rgb: 10, 132, 255;
+
+  /* ── Layout ─────────────────────────────────────────────────────────── */
+  --menubar-h: 28px;
+  --dock-reserve: 84px;
+
+  /* ── Stacking order, back to front. Never invent a z-index: use these. ─ */
+  --z-desktop: 1; /* the stage: desktop surface, widgets, then windows inside it */
+  --z-mission-control: 600;
+  --z-launchpad: 700;
+  --z-dock: 800;
+  --z-menubar: 900;
+  --z-panel: 950; /* Control Center, Notification Center */
+  --z-banner: 960; /* notification banners */
+  --z-modal: 980; /* About This Mac, alerts */
+  --z-spotlight: 1000;
+  --z-switcher: 1100; /* app switcher HUD */
+  --z-power: 2000; /* lock screen, boot, sleep */
+  --z-menu: 3000; /* menus sit above everything except the brightness film */
+
+  /* ── Radii ──────────────────────────────────────────────────────────── */
+  --radius-window: 12px;
+  --radius-panel: 18px; /* Control Center, Notification Center, Spotlight */
+  --radius-menu: 10px;
+  --radius-menu-item: 6px;
+  --radius-card: 10px;
+  --radius-control: 6px; /* buttons, inputs, segmented controls */
+  --radius-dock: 22px;
+  --radius-icon: 22.37%; /* the macOS app-icon squircle, as a share of the icon's size */
+
+  /* ── Type scale (macOS: 13px body) ──────────────────────────────────── */
+  --text-xs: 10px;
+  --text-sm: 11px;
+  --text-base: 13px;
+  --text-md: 15px;
+  --text-lg: 17px;
+  --text-xl: 22px;
+  --text-2xl: 28px;
+
+  /* ── Motion: use these everywhere. JS mirror: src/os/motion.ts ──────── */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* entering, responding to the pointer */
+  --ease-in: cubic-bezier(0.4, 0, 1, 1); /* leaving */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); /* moving across the screen */
+  --ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1); /* fades and colour */
+
+  --duration-instant: 90ms; /* hover, press */
+  --duration-fast: 160ms; /* fades, menu dismissal */
+  --duration-base: 240ms; /* popovers, panels */
+  --duration-window: 320ms; /* window open, close, zoom */
+  --duration-genie: 460ms; /* minimize, restore */
+  --duration-scene: 520ms; /* Launchpad, Mission Control, lock, unlock */
+
+  /* Springs, sampled into linear(). Always pair a spring with its own duration. */
+  --spring-smooth: linear(0, 0.0259, 0.0882, 0.1699, 0.2594, 0.3495, 0.4355, 0.5151, 0.5868, 0.6504, 0.7059, 0.7538, 0.7949, 0.8297, 0.8592, 0.8839, 0.9045, 0.9216, 0.9359, 0.9476, 0.9573, 0.9652, 0.9718, 0.9771, 0.9814, 0.985, 0.9879, 0.9902, 1);
+  --spring-smooth-duration: 462ms;
+  --spring-snappy: linear(0, 0.0357, 0.1212, 0.2314, 0.3495, 0.4645, 0.5701, 0.6629, 0.7419, 0.8071, 0.8597, 0.901, 0.9328, 0.9567, 0.9741, 0.9864, 0.9949, 1.0004, 1.0037, 1.0055, 1.0062, 1.0062, 1.0058, 1.0052, 1.0045, 1.0038, 1.0031, 1.0024, 1);
+  --spring-snappy-duration: 466ms;
+  --spring-bouncy: linear(0, 0.0525, 0.1765, 0.3321, 0.4919, 0.6388, 0.7635, 0.8626, 0.9365, 0.9877, 1.0202, 1.0381, 1.0453, 1.0453, 1.0409, 1.0343, 1.0269, 1.0198, 1.0135, 1.0084, 1.0044, 1.0016, 0.9997, 0.9986, 0.998, 0.9979, 0.998, 0.9983, 1);
+  --spring-bouncy-duration: 722ms;
+  --spring-gentle: linear(0, 0.0259, 0.0882, 0.1699, 0.2594, 0.3495, 0.4355, 0.5151, 0.5868, 0.6504, 0.7059, 0.7538, 0.7949, 0.8297, 0.8592, 0.8839, 0.9045, 0.9216, 0.9359, 0.9476, 0.9573, 0.9652, 0.9718, 0.9771, 0.9814, 0.985, 0.9879, 0.9902, 1);
+  --spring-gentle-duration: 660ms;
+
+  /* ── System colours (dark) ──────────────────────────────────────────── */
+  --sys-blue: #0a84ff;
+  --sys-green: #30d158;
+  --sys-red: #ff453a;
+  --sys-orange: #ff9f0a;
+  --sys-yellow: #ffd60a;
+  --sys-indigo: #5e5ce6;
+  --sys-purple: #bf5af2;
+  --sys-pink: #ff375f;
+  --sys-teal: #40c8e0;
+  --sys-gray: #98989d;
+
+  /* Traffic lights */
+  --tl-close: #ff5f57;
+  --tl-minimize: #febc2e;
+  --tl-zoom: #28c840;
+  --tl-inactive: rgba(255, 255, 255, 0.2);
+
+  /* ── Text (dark) ────────────────────────────────────────────────────── */
+  --text: rgba(255, 255, 255, 0.9);
+  --text-muted: rgba(255, 255, 255, 0.6);
+  --text-subtle: rgba(255, 255, 255, 0.38);
+  --text-on-accent: #ffffff;
+
+  /* ── Materials (dark) ───────────────────────────────────────────────────
+     A material is a translucent fill that sits on a backdrop blur. Pair the
+     fill with its blur:  background: var(--material-menu);
+                          backdrop-filter: var(--blur-menu);              */
+  --material-window: rgba(40, 40, 43, 0.82); /* window chrome, sidebars */
+  --material-content: #1e1e20; /* opaque content panes inside a window */
+  --material-content-raised: #2a2a2d; /* cards and inputs on content */
+  --material-titlebar: rgba(54, 54, 58, 0.62);
+  --material-menu: rgba(38, 38, 41, 0.72); /* menus, popovers, tooltips */
+  --material-panel: rgba(36, 36, 40, 0.62); /* Control Center, Notification Center, Spotlight */
+  --material-tile: rgba(255, 255, 255, 0.09); /* tiles inside a panel */
+  --material-tile-hover: rgba(255, 255, 255, 0.14);
+  --material-dock: rgba(52, 52, 58, 0.36);
+  --material-menubar: rgba(22, 22, 26, 0.32);
+  --material-hud: rgba(30, 30, 33, 0.7);
+  --material-scrim: rgba(0, 0, 0, 0.36); /* dim behind modal layers */
+
+  --blur-window: blur(48px) saturate(180%);
+  --blur-menu: blur(36px) saturate(190%);
+  --blur-panel: blur(44px) saturate(190%);
+  --blur-dock: blur(30px) saturate(180%);
+  --blur-menubar: blur(28px) saturate(180%);
+
+  /* Hairlines: every floating surface gets an outer dark edge and an inner light edge */
+  --hairline: rgba(255, 255, 255, 0.1); /* separators inside a surface */
+  --edge-outer: rgba(0, 0, 0, 0.6);
+  --edge-inner: rgba(255, 255, 255, 0.16);
+  --edge-highlight: rgba(255, 255, 255, 0.28); /* top edge catch-light on glass */
+
+  --fill-hover: rgba(255, 255, 255, 0.08);
+  --fill-pressed: rgba(255, 255, 255, 0.14);
+  --fill-selected: rgba(255, 255, 255, 0.12); /* selected row in an unfocused list */
+  --fill-control: rgba(255, 255, 255, 0.1); /* buttons, inputs */
+
+  /* ── Shadows ────────────────────────────────────────────────────────── */
+  --shadow-active: 0 0 0 0.5px var(--edge-outer), 0 36px 100px rgba(0, 0, 0, 0.55), 0 14px 32px rgba(0, 0, 0, 0.32);
+  --shadow-inactive: 0 0 0 0.5px var(--edge-outer), 0 16px 44px rgba(0, 0, 0, 0.34), 0 4px 12px rgba(0, 0, 0, 0.2);
+  --shadow-menu: 0 0 0 0.5px var(--edge-outer), 0 14px 44px rgba(0, 0, 0, 0.42), 0 2px 8px rgba(0, 0, 0, 0.24);
+  --shadow-panel: 0 0 0 0.5px var(--edge-outer), 0 24px 70px rgba(0, 0, 0, 0.46);
+  --shadow-dock: 0 0 0 0.5px rgba(0, 0, 0, 0.36), 0 18px 48px rgba(0, 0, 0, 0.36);
+
+  /* ── Legacy names, still used across the app styles ─────────────────── */
+  --win-bg: var(--material-window);
+  --win-sidebar: rgba(0, 0, 0, 0.14);
+  --win-titlebar: var(--material-titlebar);
+  --win-surface: rgba(255, 255, 255, 0.05);
+  --win-surface-hover: rgba(255, 255, 255, 0.09);
+  --win-border: rgba(255, 255, 255, 0.14);
+  --win-divider: var(--hairline);
+  --menubar-bg: var(--material-menubar);
+  --menubar-text: #ffffff;
+  --popover-bg: var(--material-menu);
+  --dock-bg: var(--material-dock);
+  --dock-border: rgba(255, 255, 255, 0.2);
+}
+
+:root[data-theme='light'] {
+  --sys-blue: #007aff;
+  --sys-green: #34c759;
+  --sys-red: #ff3b30;
+  --sys-orange: #ff9500;
+  --sys-yellow: #ffcc00;
+  --sys-indigo: #5856d6;
+  --sys-purple: #af52de;
+  --sys-pink: #ff2d55;
+  --sys-teal: #30b0c7;
+  --sys-gray: #8e8e93;
+
+  --tl-inactive: rgba(0, 0, 0, 0.14);
+
+  --text: rgba(0, 0, 0, 0.86);
+  --text-muted: rgba(0, 0, 0, 0.56);
+  --text-subtle: rgba(0, 0, 0, 0.36);
+
+  --material-window: rgba(240, 240, 242, 0.84);
+  --material-content: #ffffff;
+  --material-content-raised: #f4f4f6;
+  --material-titlebar: rgba(250, 250, 252, 0.7);
+  --material-menu: rgba(244, 244, 246, 0.76);
+  --material-panel: rgba(240, 240, 244, 0.6);
+  --material-tile: rgba(255, 255, 255, 0.5);
+  --material-tile-hover: rgba(255, 255, 255, 0.72);
+  --material-dock: rgba(246, 246, 250, 0.36);
+  --material-menubar: rgba(255, 255, 255, 0.3);
+  --material-hud: rgba(246, 246, 248, 0.78);
+  --material-scrim: rgba(0, 0, 0, 0.2);
+
+  --hairline: rgba(0, 0, 0, 0.1);
+  --edge-outer: rgba(0, 0, 0, 0.22);
+  --edge-inner: rgba(255, 255, 255, 0.6);
+  --edge-highlight: rgba(255, 255, 255, 0.85);
+
+  --fill-hover: rgba(0, 0, 0, 0.05);
+  --fill-pressed: rgba(0, 0, 0, 0.1);
+  --fill-selected: rgba(0, 0, 0, 0.08);
+  --fill-control: rgba(0, 0, 0, 0.06);
+
+  --shadow-active: 0 0 0 0.5px var(--edge-outer), 0 36px 100px rgba(0, 0, 0, 0.3), 0 14px 32px rgba(0, 0, 0, 0.16);
+  --shadow-inactive: 0 0 0 0.5px var(--edge-outer), 0 16px 44px rgba(0, 0, 0, 0.18), 0 4px 12px rgba(0, 0, 0, 0.1);
+  --shadow-menu: 0 0 0 0.5px var(--edge-outer), 0 14px 44px rgba(0, 0, 0, 0.2), 0 2px 8px rgba(0, 0, 0, 0.1);
+  --shadow-panel: 0 0 0 0.5px var(--edge-outer), 0 24px 70px rgba(0, 0, 0, 0.24);
+  --shadow-dock: 0 0 0 0.5px rgba(0, 0, 0, 0.14), 0 18px 48px rgba(0, 0, 0, 0.2);
+
+  --win-sidebar: rgba(0, 0, 0, 0.035);
+  --win-surface: rgba(0, 0, 0, 0.04);
+  --win-surface-hover: rgba(0, 0, 0, 0.07);
+  --win-border: rgba(0, 0, 0, 0.12);
+  --menubar-text: rgba(0, 0, 0, 0.88);
+  --dock-border: rgba(255, 255, 255, 0.55);
+}

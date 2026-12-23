@@ -1,0 +1,1413 @@
+/* ==========================================================================
+   Safari (apps/SafariApp.tsx, apps/safari/*)
+
+   Unified chrome: one toolbar row with the traffic lights inset, a compact tab
+   bar beneath it when there is more than one tab, and pages that scroll under
+   both. Layout changes are played back with transforms by safari/flip.ts.
+   ========================================================================== */
+.saf-app {
+  /* Local tokens: nothing in tokens.css covers these. */
+  --saf-toolbar-h: 52px; /* mirrors toolbarHeight in os/apps.ts */
+  --saf-tabbar-h: 28px;
+  --saf-chrome-h: var(--saf-toolbar-h);
+  --saf-sidebar-w: 220px;
+  --saf-chrome-bg: rgba(54, 54, 57, 0.74); /* the toolbar: a step lighter than the page beneath it */
+  --saf-field-bg: rgba(255, 255, 255, 0.09);
+  --saf-tab-active: rgba(255, 255, 255, 0.13);
+  --saf-well: #141415; /* behind the thumbnails in the tab overview */
+  --saf-tile-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.3);
+
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+  container: safari / inline-size;
+  color: var(--text);
+  font-size: var(--text-base);
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+:root[data-theme='light'] .saf-app {
+  --saf-chrome-bg: rgba(246, 246, 247, 0.8);
+  --saf-field-bg: rgba(0, 0, 0, 0.06);
+  --saf-tab-active: rgba(0, 0, 0, 0.09);
+  --saf-well: #e6e6e8;
+  --saf-tile-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.saf-app.has-tabbar {
+  --saf-chrome-h: calc(var(--saf-toolbar-h) + var(--saf-tabbar-h));
+}
+
+.saf-app button,
+.saf-app a {
+  cursor: default;
+}
+
+.saf-app :focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+.saf-site-icon {
+  display: block;
+  flex: none;
+}
+
+/* ── Sidebar ─────────────────────────────────────────────────────────────── */
+.saf-sidebar {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--saf-sidebar-w);
+  display: flex;
+  flex-direction: column;
+  /* Transparent: the window's own blurred material is the sidebar's surface. */
+  border-right: 1px solid var(--hairline);
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition:
+    transform var(--duration-window) var(--ease-in-out),
+    visibility 0s linear var(--duration-window);
+}
+
+.saf-app.is-sidebar-open .saf-sidebar {
+  transform: translateX(0);
+  visibility: visible;
+  transition:
+    transform var(--spring-smooth-duration) var(--spring-smooth),
+    visibility 0s;
+}
+
+.saf-sidebar-top {
+  flex: none;
+  height: var(--saf-toolbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 8px 0 var(--tl-reserve);
+}
+
+.saf-sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 10px 12px;
+}
+
+/* Neutral overlay scrollbars, in place of the tinted default. */
+.saf-sidebar-scroll,
+.saf-scroll {
+  scrollbar-color: color-mix(in srgb, var(--text) 30%, transparent) transparent;
+}
+
+.saf-side-header {
+  padding: 12px 8px 5px;
+  color: var(--text-subtle);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.saf-side-header:first-child {
+  padding-top: 2px;
+}
+
+.saf-side-row {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-base);
+  text-align: left;
+}
+
+.saf-side-row.is-tall {
+  height: 44px;
+  gap: 9px;
+}
+
+.saf-side-row:active {
+  background: var(--fill-pressed);
+}
+
+.saf-side-row[aria-current='page'] {
+  background: var(--fill-selected);
+}
+
+.saf-side-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.saf-side-label,
+.saf-side-detail {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.saf-side-detail {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.saf-scrim {
+  display: none;
+}
+
+/* ── Main pane ───────────────────────────────────────────────────────────── */
+.saf-main {
+  position: absolute;
+  inset: 0;
+}
+
+.saf-app.is-sidebar-open .saf-main {
+  left: var(--saf-sidebar-w);
+}
+
+/* Paint past the right edge, so nothing shows through while the pane slides out from under the sidebar. */
+.saf-main::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--saf-sidebar-w) * -1) 0 0;
+  background: var(--material-content);
+}
+
+/* ── Toolbar and tab bar ─────────────────────────────────────────────────── */
+.saf-chrome {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+/* The chrome's surface: page content blurs through it as it scrolls beneath. */
+.saf-chrome::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(var(--saf-sidebar-w) * -1) 0 0;
+  background: var(--saf-chrome-bg);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+}
+
+/* The hairline arrives only once something has scrolled under the toolbar. */
+.saf-chrome::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: calc(var(--saf-sidebar-w) * -1);
+  bottom: 0;
+  height: 1px;
+  background: var(--hairline);
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+  pointer-events: none;
+}
+
+.saf-chrome[data-scrolled]::after {
+  opacity: 1;
+}
+
+.saf-toolbar {
+  height: var(--saf-toolbar-h);
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 600px) minmax(max-content, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding-right: 10px;
+}
+
+.saf-tb-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.saf-tb-group.is-leading {
+  justify-self: start;
+  padding-left: var(--tl-reserve);
+}
+
+.saf-app.is-sidebar-open .saf-tb-group.is-leading {
+  padding-left: 8px;
+}
+
+.saf-tb-group.is-trailing {
+  justify-self: end;
+}
+
+.saf-tb-btn {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-muted);
+  transition: background-color var(--duration-instant) var(--ease-standard);
+}
+
+.saf-tb-btn:active:not(:disabled) {
+  background: var(--fill-pressed);
+  color: var(--text);
+}
+
+.saf-tb-btn:disabled {
+  color: var(--text-subtle);
+  opacity: 0.6;
+}
+
+.saf-tb-btn.is-on {
+  background: var(--fill-selected);
+  color: var(--text);
+}
+
+@media (hover: hover) {
+  .saf-tb-btn:hover:not(:disabled):not(:active) {
+    background: var(--fill-hover);
+  }
+
+  .saf-side-row:hover:not([aria-current='page']):not(:active) {
+    background: var(--fill-hover);
+  }
+}
+
+/* ── Address field ───────────────────────────────────────────────────────── */
+.saf-field-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.saf-field {
+  position: relative;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--saf-field-bg);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.saf-field.is-focused {
+  background: var(--material-content);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+.saf-field-display {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: calc(100% - 64px);
+  color: var(--text);
+  pointer-events: none;
+}
+
+.saf-field-display svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.saf-field-display span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.saf-field-display .saf-field-placeholder {
+  color: var(--text-subtle);
+}
+
+.saf-field.is-focused .saf-field-display {
+  visibility: hidden;
+}
+
+.saf-field-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0 10px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-base);
+  opacity: 0;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.saf-field.is-focused .saf-field-input {
+  opacity: 1;
+}
+
+.saf-field-input:focus-visible {
+  box-shadow: none;
+}
+
+.saf-field-input::placeholder {
+  color: var(--text-subtle);
+}
+
+.saf-field-input::selection {
+  background: rgba(var(--accent-rgb), 0.42);
+}
+
+.saf-field-reload {
+  appearance: none;
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.saf-field-reload:active {
+  background: var(--fill-pressed);
+}
+
+@media (hover: hover) {
+  .saf-field-reload:hover:not(:active) {
+    background: var(--fill-hover);
+  }
+}
+
+/* The loading bar: driven by AddressField with the Web Animations API. */
+.saf-field-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+/* Suggestions under the focused field. */
+.saf-suggest {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 7px);
+  left: -10px;
+  right: -10px;
+  padding: 5px;
+  border-radius: var(--radius-menu);
+  background: var(--material-menu);
+  -webkit-backdrop-filter: var(--blur-menu);
+  backdrop-filter: var(--blur-menu);
+  box-shadow:
+    var(--shadow-menu),
+    inset 0 0 0 0.5px var(--edge-inner);
+  transform-origin: 50% 0;
+  animation: saf-suggest-in var(--duration-fast) var(--ease-out) both;
+}
+
+@keyframes saf-suggest-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.saf-suggest-header {
+  padding: 4px 8px 4px;
+  color: var(--text-subtle);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.saf-suggest-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius-menu-item);
+  white-space: nowrap;
+}
+
+.saf-suggest-row.is-active {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.saf-suggest-glyph {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  color: var(--text-muted);
+}
+
+.saf-suggest-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.saf-suggest-detail {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-subtle);
+}
+
+.saf-suggest-row.is-active .saf-suggest-detail,
+.saf-suggest-row.is-active .saf-suggest-glyph {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* ── Tab bar ─────────────────────────────────────────────────────────────── */
+.saf-tabbar {
+  display: flex;
+  height: var(--saf-tabbar-h);
+  padding: 0 8px 5px;
+}
+
+.saf-tab {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+  font-size: 12px;
+  transition: background-color var(--duration-instant) var(--ease-standard);
+}
+
+.saf-tab.is-active {
+  background: var(--saf-tab-active);
+  color: var(--text);
+}
+
+/* A thin rule between neighbours, except either side of the selected or hovered tab. */
+.saf-tab + .saf-tab::before {
+  content: '';
+  position: absolute;
+  left: -0.5px;
+  top: 5px;
+  bottom: 5px;
+  width: 1px;
+  background: var(--hairline);
+}
+
+.saf-tab.is-active::before,
+.saf-tab.is-active + .saf-tab::before {
+  opacity: 0;
+}
+
+.saf-tab-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.saf-tab-title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.saf-tab-close {
+  appearance: none;
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  opacity: 0;
+}
+
+.saf-tab-close:focus-visible {
+  opacity: 1;
+}
+
+.saf-tab-close:active {
+  background: var(--fill-pressed);
+}
+
+@media (hover: hover) {
+  .saf-tab:hover:not(.is-active) {
+    background: var(--fill-hover);
+  }
+
+  .saf-tab:hover::before,
+  .saf-tab:hover + .saf-tab::before {
+    opacity: 0;
+  }
+
+  .saf-tab:hover .saf-tab-close {
+    opacity: 1;
+  }
+
+  .saf-tab-close:hover:not(:active) {
+    background: var(--fill-hover);
+  }
+}
+
+@media (hover: none) {
+  .saf-tab.is-active .saf-tab-close {
+    opacity: 1;
+  }
+}
+
+/* ── Pages ───────────────────────────────────────────────────────────────── */
+.saf-pages {
+  position: absolute;
+  inset: 0;
+  background: var(--saf-well);
+}
+
+/* One per tab, stacked. Only the current tab's is shown, until the overview spreads them out. */
+.saf-host {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  background: var(--material-content);
+  visibility: hidden;
+}
+
+.saf-host.is-active {
+  z-index: 1;
+  visibility: visible;
+}
+
+.saf-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Content starts below the toolbar and scrolls up underneath it. */
+  padding-top: var(--saf-chrome-h);
+  cursor: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* While the main pane slides beside the sidebar its content is held where it was, which can be
+   past the pane's right edge: widen the clip (not the layout) so nothing is cut off mid-slide. */
+.saf-app[data-sliding] .saf-scroll {
+  right: calc(var(--saf-sidebar-w) * -1);
+  padding-right: var(--saf-sidebar-w);
+}
+
+.saf-doc {
+  animation: saf-doc-in var(--duration-fast) var(--ease-standard) both;
+}
+
+@keyframes saf-doc-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The live site. An iframe cannot be padded from outside, so it starts below the toolbar. */
+.saf-frame {
+  position: absolute;
+  inset: var(--saf-chrome-h) 0 0 0;
+}
+
+.saf-iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Until the site is known to have answered, whatever the browser drew in the frame stays unseen. */
+.saf-iframe.is-pending {
+  visibility: hidden;
+}
+
+.saf-frame-shield {
+  position: absolute;
+  inset: 0;
+}
+
+.saf-frame-waiting {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--text-muted);
+  pointer-events: none;
+  animation: saf-doc-in var(--duration-base) var(--ease-standard) both;
+}
+
+.saf-frame-waiting a {
+  pointer-events: auto;
+}
+
+/* A drag or resize must not lose the pointer to the embedded page. */
+body.is-window-interacting iframe {
+  pointer-events: none !important;
+}
+
+/* ── Shared page furniture ───────────────────────────────────────────────── */
+.saf-link {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+}
+
+@media (hover: hover) {
+  .saf-link:hover {
+    text-decoration: underline;
+  }
+}
+
+.saf-button {
+  appearance: none;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--fill-control);
+  color: var(--text);
+  font-size: var(--text-base);
+  font-weight: 500;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.saf-button.is-default {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.saf-button:active {
+  filter: brightness(0.86);
+}
+
+/* ── Start Page ──────────────────────────────────────────────────────────── */
+.saf-start {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 30px 44px 52px;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+.saf-start-section + .saf-start-section {
+  margin-top: 32px;
+}
+
+.saf-start h2 {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.saf-fav-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 20px 6px;
+  margin: 0 -10px;
+}
+
+.saf-fav {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.saf-fav-tile {
+  display: block;
+  border-radius: 13.4px;
+  box-shadow: var(--saf-tile-edge);
+  transition:
+    transform var(--spring-snappy-duration) var(--spring-snappy),
+    filter var(--duration-fast) var(--ease-standard);
+}
+
+.saf-fav:active .saf-fav-tile {
+  transform: scale(0.94);
+  filter: brightness(0.78);
+  transition-duration: var(--duration-instant);
+}
+
+.saf-fav:focus-visible {
+  box-shadow: none;
+}
+
+.saf-fav:focus-visible .saf-fav-tile {
+  box-shadow:
+    var(--saf-tile-edge),
+    0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+.saf-fav-label {
+  max-width: 100%;
+  padding: 0 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 15px;
+}
+
+.saf-privacy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--material-content-raised);
+  color: var(--text-muted);
+}
+
+.saf-privacy svg {
+  flex: none;
+}
+
+.saf-privacy strong {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.saf-privacy p {
+  margin: 0 0 0 4px;
+  line-height: 17px;
+}
+
+.saf-reading-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 20px;
+  margin: 0 -8px;
+}
+
+.saf-reading {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: none;
+  color: var(--text);
+  font-size: var(--text-base);
+  text-align: left;
+}
+
+.saf-reading .saf-site-icon {
+  border-radius: 9.8px;
+  box-shadow: var(--saf-tile-edge);
+}
+
+.saf-reading:active {
+  background: var(--fill-pressed);
+}
+
+@media (hover: hover) {
+  .saf-reading:hover:not(:active) {
+    background: var(--fill-hover);
+  }
+}
+
+.saf-reading-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.saf-reading-text strong {
+  font-weight: 600;
+}
+
+.saf-reading-text > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.saf-reading-summary {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.saf-reading-host {
+  color: var(--text-subtle);
+  font-size: var(--text-sm);
+}
+
+/* ── Web pages: the GitHub views and the chain overview ──────────────────── */
+.saf-web {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 34px 44px 60px;
+}
+
+.saf-web-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.saf-web-head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.saf-web-head h1,
+.saf-web-title h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.saf-web-head p,
+.saf-web-title p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-md);
+  line-height: 1.45;
+}
+
+.saf-web-title {
+  padding-bottom: 4px;
+}
+
+.saf-web-title h1 {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.saf-web-h2 {
+  margin: 28px 0 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.saf-avatar {
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 0.5px var(--hairline);
+}
+
+.saf-repo-path {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 20px;
+}
+
+.saf-repo-path > span {
+  color: var(--text-subtle);
+}
+
+.saf-repo-path strong {
+  font-weight: 600;
+}
+
+.saf-readme {
+  margin-top: 24px;
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+.saf-readme-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--hairline);
+  font-weight: 600;
+}
+
+.saf-readme-bar svg {
+  color: var(--text-muted);
+}
+
+.saf-readme-body {
+  padding: 4px 24px 12px;
+}
+
+.saf-prose {
+  font-size: var(--text-md);
+  line-height: 1.6;
+}
+
+.saf-prose h1 {
+  margin: 20px 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hairline);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.saf-prose h2 {
+  margin: 28px 0 8px;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.saf-prose p {
+  margin: 0 0 14px;
+}
+
+.saf-prose ul {
+  margin: 0 0 14px;
+  padding-left: 22px;
+}
+
+.saf-prose li + li {
+  margin-top: 5px;
+}
+
+.saf-prose strong {
+  font-weight: 600;
+}
+
+/* A plain ruled list, as a web page would draw it. */
+.saf-rows {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+.saf-web-h2 + .saf-rows {
+  margin-top: 10px;
+}
+
+.saf-rows li + li {
+  border-top: 1px solid var(--hairline);
+}
+
+.saf-row {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font-size: var(--text-base);
+  text-align: left;
+}
+
+.saf-rows li:first-child .saf-row {
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+
+.saf-rows li:last-child .saf-row {
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+}
+
+.saf-rows li:only-child .saf-row {
+  border-radius: var(--radius-card);
+}
+
+.saf-row .saf-site-icon {
+  border-radius: 8px;
+}
+
+.saf-row > svg:last-child {
+  flex: none;
+  color: var(--text-subtle);
+}
+
+.saf-row:not(.is-static):active {
+  background: var(--fill-pressed);
+}
+
+@media (hover: hover) {
+  .saf-row:not(.is-static):hover:not(:active) {
+    background: var(--fill-hover);
+  }
+}
+
+.saf-row-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.saf-row-text strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.saf-row-text span {
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.saf-row-meta {
+  flex: none;
+  color: var(--text-subtle);
+  font-size: 12px;
+}
+
+/* ── Reader: a project write-up ──────────────────────────────────────────── */
+.saf-reader {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 44px 44px 72px;
+}
+
+.saf-reader-site {
+  margin: 0 0 10px;
+  color: var(--text-subtle);
+}
+
+.saf-reader > h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+}
+
+.saf-reader-lead {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 19px;
+  line-height: 1.35;
+}
+
+.saf-reader-meta {
+  margin: 14px 0 26px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--text-subtle);
+}
+
+.saf-reader .saf-prose {
+  font-size: var(--text-lg);
+  line-height: 1.62;
+}
+
+/* ── Pages Safari cannot show ────────────────────────────────────────────── */
+.saf-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 11% 24px 48px;
+  color: var(--text-subtle);
+  text-align: center;
+}
+
+.saf-notice h1 {
+  margin: 16px 0 6px;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.saf-notice p {
+  margin: 0 0 18px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.saf-notice-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* ── Tab overview ────────────────────────────────────────────────────────── */
+.saf-app.is-overview .saf-host,
+.saf-app[data-ov-anim] .saf-host {
+  visibility: visible;
+}
+
+.saf-app[data-ov-anim] .saf-host {
+  transition:
+    transform var(--spring-smooth-duration) var(--spring-smooth),
+    clip-path var(--spring-smooth-duration) var(--spring-smooth),
+    opacity var(--duration-fast) var(--ease-in);
+}
+
+/* Leaving the overview: the chosen page grows back to full size, the rest fade behind it. */
+.saf-app[data-ov-anim]:not(.is-overview) .saf-host:not(.is-active) {
+  opacity: 0;
+}
+
+.saf-overview {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  animation: saf-doc-in var(--duration-base) var(--ease-standard) 120ms both;
+}
+
+.saf-ov-cell {
+  position: absolute;
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 0.5px var(--edge-outer),
+    0 10px 28px rgba(0, 0, 0, 0.28);
+  transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.saf-ov-open {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+
+.saf-ov-close {
+  appearance: none;
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--material-hud);
+  -webkit-backdrop-filter: var(--blur-menu);
+  backdrop-filter: var(--blur-menu);
+  box-shadow: 0 0 0 0.5px var(--edge-outer);
+  color: var(--text);
+  opacity: 0;
+  transition: opacity var(--duration-instant) var(--ease-standard);
+}
+
+.saf-ov-close:focus-visible {
+  opacity: 1;
+}
+
+.saf-ov-label {
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.saf-ov-cell.is-current .saf-ov-label {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.saf-ov-label span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (hover: hover) {
+  .saf-ov-cell:hover {
+    box-shadow:
+      0 0 0 3px rgba(var(--accent-rgb), 0.7),
+      0 10px 28px rgba(0, 0, 0, 0.28);
+  }
+
+  .saf-ov-cell:hover .saf-ov-close {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .saf-ov-close {
+    opacity: 1;
+  }
+}
+
+/* ── Narrow windows and phones ───────────────────────────────────────────── */
+@container safari (max-width: 640px) {
+  /* No room for a column: the sidebar floats over the page instead. */
+  .saf-app.is-sidebar-open .saf-main {
+    left: 0;
+  }
+
+  .saf-app.is-sidebar-open .saf-tb-group.is-leading {
+    padding-left: var(--tl-reserve);
+  }
+
+  .saf-sidebar {
+    width: min(var(--saf-sidebar-w), 78%);
+    background: var(--material-window);
+    -webkit-backdrop-filter: var(--blur-window);
+    backdrop-filter: var(--blur-window);
+    box-shadow: var(--shadow-menu);
+  }
+
+  .saf-app.is-sidebar-open .saf-scrim {
+    display: block;
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    background: var(--material-scrim);
+    animation: saf-doc-in var(--duration-base) var(--ease-standard) both;
+  }
+
+  .saf-start,
+  .saf-web,
+  .saf-reader {
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+
+  .saf-fav-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .saf-reading-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .saf-web-head {
+    flex-wrap: wrap;
+  }
+
+  .saf-row-meta {
+    display: none;
+  }
+
+  .saf-reader > h1 {
+    font-size: 28px;
+  }
+
+  /* The field is too short to hang a readable list from: suggestions span the window instead. */
+  .saf-toolbar {
+    position: relative;
+  }
+
+  .saf-field-wrap {
+    position: static;
+  }
+
+  .saf-suggest {
+    top: calc(50% + 21px);
+    left: 8px;
+    right: 8px;
+  }
+}
+
+@container safari (max-width: 480px) {
+  .saf-tb-sidebar {
+    display: none;
+  }
+
+  .saf-toolbar {
+    gap: 6px;
+    padding-right: 6px;
+  }
+
+  .saf-tab {
+    padding: 0 20px;
+  }
+
+  .saf-tab-label .saf-site-icon {
+    display: none;
+  }
+}

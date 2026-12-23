@@ -1,127 +1,177 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowRight, BatteryCharging, Lock, ShieldCheck, Wifi } from 'lucide-react';
+import '../styles/lockscreen.css';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { profile } from '../data/portfolio';
-import { WallpaperId } from '../types/os';
+import { prefersReducedMotion } from '../os/motion';
+import { os, useOS } from '../os/store';
+import { BatteryGlyph, CapsLockGlyph, GoGlyph, WifiGlyph } from './power/glyphs';
 import { Wallpaper } from './Wallpaper';
 
+/** The lock screen starts to dissolve this long before the desktop is asked to arrive. */
+const UNLOCK_LEAD = 120;
+
 interface LockScreenProps {
-  wallpaper: WallpaperId;
-  onUnlock: () => void;
+  /** Fade in over the desktop (locking). Otherwise it is simply there, under the black curtain. */
+  fadeIn: boolean;
+  /** The machine is unlocked: cross-fade away while the desktop settles in underneath. */
+  exiting: boolean;
 }
 
-export const LockScreen: React.FC<LockScreenProps> = ({ wallpaper, onUnlock }) => {
+/** The current time, refreshed on each minute boundary rather than every second. */
+function useMinuteClock() {
   const [now, setNow] = useState(() => new Date());
-  const [unlocking, setUnlocking] = useState(false);
-  const [passInput, setPassInput] = useState('');
-
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(id);
+    let timer = 0;
+    const tick = () => {
+      const date = new Date();
+      setNow(date);
+      timer = window.setTimeout(tick, 60_000 - (date.getSeconds() * 1000 + date.getMilliseconds()) + 30);
+    };
+    tick();
+    // A sleeping tab throttles timers, so catch up the moment it is looked at again.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') setNow(new Date());
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
+  return now;
+}
+
+const dateFormat = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+export const LockScreen: React.FC<LockScreenProps> = ({ fadeIn, exiting }) => {
+  const now = useMinuteClock();
+  const wifi = useOS((s) => s.wifi);
+  const [password, setPassword] = useState('');
+  const [capsLock, setCapsLock] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const leavingRef = useRef(false);
+  const unlockTimer = useRef(0);
+
+  // Anything unlocks: this is a portfolio, and nobody may get stuck at the door.
+  const unlock = useCallback(() => {
+    if (leavingRef.current) return;
+    leavingRef.current = true;
+    setLeaving(true);
+    inputRef.current?.blur();
+    unlockTimer.current = window.setTimeout(os.unlock, prefersReducedMotion() ? 0 : UNLOCK_LEAD);
   }, []);
 
-  const triggerUnlock = () => {
-    if (unlocking) return;
-    setUnlocking(true);
-    window.setTimeout(() => {
-      onUnlock();
-    }, 420);
-  };
+  useEffect(() => () => window.clearTimeout(unlockTimer.current), []);
+
+  useEffect(() => {
+    // On a phone, focusing the field would throw the keyboard over the screen uninvited.
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      inputRef.current?.focus({ preventScroll: true });
+    }
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' && document.activeElement?.tagName !== 'INPUT') {
-        triggerUnlock();
+      setCapsLock(e.getModifierState('CapsLock'));
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        unlock();
+        return;
+      }
+      if (e.key === 'Escape') {
+        setPassword('');
+        return;
+      }
+      // Typing anywhere lands in the password field, as it does on a real lock screen.
+      const input = inputRef.current;
+      if (input && document.activeElement !== input && e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        input.focus({ preventScroll: true });
       }
     };
+    const onKeyUp = (e: KeyboardEvent) => setCapsLock(e.getModifierState('CapsLock'));
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [unlocking]);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [unlock]);
 
-  const dateLabel = now.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  });
+  const hours = now.getHours() % 12 || 12;
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  const gone = leaving || exiting;
 
-  const timeLabel = now.toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: false,
-  });
+  const className = [
+    'lock-screen',
+    fadeIn && !gone ? 'is-entering' : '',
+    gone ? 'is-leaving' : '',
+    exiting ? 'is-exiting' : '',
+    password ? 'has-input' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <div className={`lock-screen ${unlocking ? 'is-unlocking' : ''}`}>
-      <Wallpaper wallpaper={wallpaper} />
+    <div className={className} role="dialog" aria-modal="true" aria-label="Lock screen">
+      <Wallpaper />
       <div className="lock-dim" />
 
-      {/* Top macOS lock status bar */}
-      <div className="lock-topbar">
-        <div className="lock-top-left">
-          <span className="lock-dot" />
-          <span>{profile.hostname}</span>
-        </div>
-        <div className="lock-top-right">
-          <span className="lock-pill">PKT · UTC+5</span>
-          <Wifi size={14} />
-          <span className="lock-battery">
-            <span>100%</span>
-            <BatteryCharging size={16} />
-          </span>
-        </div>
+      <div className="lock-status" aria-hidden="true">
+        <WifiGlyph off={!wifi} />
+        <BatteryGlyph />
       </div>
 
-      {/* Large Sonoma/Sequoia Date & Clock */}
-      <div className="lock-clock-block">
-        <div className="lock-date">{dateLabel}</div>
-        <div className="lock-time">{timeLabel}</div>
+      <div className="lock-clock">
+        <div className="lock-date">{dateFormat.format(now)}</div>
+        <time className="lock-time" dateTime={now.toISOString()}>
+          {hours}:{minutes}
+        </time>
       </div>
 
-      {/* Center-bottom user profile & unlock pill */}
-      <div className="lock-user-block">
-        <div className="lock-avatar" onClick={triggerUnlock} role="button" tabIndex={0}>
-          <div className="lock-avatar-ring" />
-          <img src={profile.avatar} alt={profile.name} className="lock-avatar-img" draggable={false} />
-          <span className="lock-verified-badge" title="Verified Web3 Engineer">
-            <ShieldCheck size={14} />
-          </span>
+      <div className="lock-user">
+        <div className="lock-identity">
+          <button type="button" className="lock-avatar" onClick={unlock} aria-label={`Unlock as ${profile.name}`}>
+            <img src={profile.avatar} alt="" draggable={false} />
+          </button>
+          <div className="lock-name">{profile.name}</div>
+          <div className="lock-role">
+            {profile.role} · {profile.company}
+          </div>
         </div>
-
-        <h1 className="lock-name">{profile.name}</h1>
-        <p className="lock-role">
-          {profile.role} · {profile.company}
-        </p>
 
         <form
-          className="lock-form"
+          className="lock-field"
           onSubmit={(e) => {
             e.preventDefault();
-            triggerUnlock();
+            unlock();
           }}
         >
-          <div className="lock-input-wrap">
-            <Lock size={13} className="lock-input-icon" />
-            <input
-              type="password"
-              value={passInput}
-              onChange={(e) => setPassInput(e.target.value)}
-              placeholder="Press Enter or click to unlock as Guest"
-              aria-label="Unlock Usman's MacBook"
-              autoFocus
-            />
-            <button type="submit" className="lock-submit-btn" aria-label="Unlock">
-              <ArrowRight size={14} />
-            </button>
-          </div>
-
-          <button type="button" className="lock-guest-btn" onClick={triggerUnlock}>
-            <span>Enter Usman&apos;s Mac as Guest</span>
-            <ArrowRight size={14} />
+          {/* Not type="password": nothing here should wake a password manager. The dots are CSS. */}
+          <input
+            ref={inputRef}
+            className="lock-input"
+            type="text"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Enter Password"
+            aria-label="Password. Any password works, or leave it empty."
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            enterKeyHint="go"
+            disabled={gone}
+          />
+          {capsLock && <CapsLockGlyph className="lock-caps" />}
+          <button type="submit" className="lock-go" aria-label="Unlock" tabIndex={password ? 0 : -1} disabled={gone}>
+            <GoGlyph />
           </button>
         </form>
 
-        <p className="lock-hint">
-          No password required · Interactive macOS portfolio with live apps &amp; terminal
-        </p>
+        <button type="button" className="lock-hint" onClick={unlock} disabled={gone}>
+          <span className="lock-hint-keys">Click or press Enter to unlock</span>
+          <span className="lock-hint-touch">Tap to unlock</span>
+        </button>
       </div>
     </div>
   );

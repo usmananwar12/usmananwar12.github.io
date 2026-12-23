@@ -1,0 +1,337 @@
+/* ==========================================================================
+   Dock (components/Dock.tsx, components/dock/*)
+
+   Resting layout is plain CSS. Magnification is written per frame by
+   dock/magnifier.ts as transforms on .dock-slot (slide) and .dock-tile (scale),
+   plus left/right on the shelf so the glass grows wider but never taller.
+
+   The artwork is painted once, at the size of a fully magnified icon, and kept
+   as a texture: swelling the Dock then only moves layers on the compositor
+   instead of re-drawing fourteen filtered SVGs every frame.
+   ========================================================================== */
+.dock {
+  /* Geometry. Everything scales from the icon size. */
+  /* 50px, or smaller when the window is narrow. The 120px keeps room for magnification. */
+  --dock-size: min(50px, calc((100vw - 120px) / (var(--dock-count, 14) * 1.18 + 0.34)));
+  --dock-slot-w: calc(var(--dock-size) * 1.18); /* icon plus the gap to its neighbour */
+  --dock-pad-top: 7px; /* shelf top to icon */
+  --dock-pad-bottom: 10px; /* icon to shelf bottom: the running dot lives here */
+  --dock-pad-x: 4px;
+  --dock-inset: 6px; /* shelf to the bottom of the screen */
+  /* How much larger than its resting size the artwork is painted: the peak magnification
+     (1 + MAX_GAIN in dock/magnifier.ts), so the texture is never stretched. */
+  --dock-art-res: 1.84;
+
+  /* Local tokens: nothing in tokens.css covers these. */
+  --dock-divider: rgba(255, 255, 255, 0.24);
+  --dock-icon-shadow-color: rgba(0, 0, 0, 0.34);
+  /* Lengths are in the artwork's own enlarged space: 1.5px down, 2.5px soft on screen. */
+  --dock-icon-shadow: drop-shadow(
+    0 calc(1.5px * var(--dock-art-res)) calc(2.5px * var(--dock-art-res)) var(--dock-icon-shadow-color)
+  );
+  --dock-label-shadow: 0 0 0 0.5px var(--edge-outer), 0 5px 16px rgba(0, 0, 0, 0.28);
+  --dock-label-radius: 7px;
+
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-dock);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  /* A long press opens the icon's menu; iOS must not answer it with its own link sheet. */
+  -webkit-touch-callout: none;
+  cursor: default;
+}
+
+:root[data-theme='light'] .dock {
+  --dock-divider: rgba(0, 0, 0, 0.2);
+  --dock-icon-shadow-color: rgba(0, 0, 0, 0.24);
+  --dock-label-shadow: 0 0 0 0.5px var(--edge-outer), 0 5px 16px rgba(0, 0, 0, 0.16);
+}
+
+.dock-row {
+  position: relative;
+  isolation: isolate;
+  padding: 0 var(--dock-pad-x);
+  /* The row runs to the very bottom of the screen, so throwing the pointer at the
+     screen edge still lands on an icon. The glass stops --dock-inset short of it. */
+  height: calc(var(--dock-pad-top) + var(--dock-size) + var(--dock-pad-bottom) + var(--dock-inset));
+  pointer-events: auto;
+}
+
+/* ── The glass shelf ───────────────────────────────────────────────────── */
+.dock-shelf {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: var(--dock-inset);
+  left: 0;
+  right: 0;
+  border-radius: var(--radius-dock);
+  background: var(--material-dock);
+  -webkit-backdrop-filter: var(--blur-dock);
+  backdrop-filter: var(--blur-dock);
+  box-shadow: var(--shadow-dock);
+}
+
+/* The inner hairline, drawn as a ring so it can carry the catch-light: brightest where
+   the glass faces up, settling to the plain inner edge by mid-height. */
+.dock-shelf::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(to bottom, var(--edge-highlight), var(--edge-inner) 52%);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+/* One device pixel on Retina, as the real hairline is. */
+@media (min-resolution: 2dppx) {
+  .dock-shelf::before {
+    padding: 0.5px;
+    opacity: 1;
+  }
+}
+
+.dock-scroller {
+  display: flex;
+  align-items: flex-start;
+  height: 100%;
+}
+
+/* ── Slots and tiles ───────────────────────────────────────────────────── */
+.dock-slot {
+  position: relative;
+  flex: none;
+  width: var(--dock-slot-w);
+  height: 100%;
+  will-change: transform;
+}
+
+.dock-tile {
+  /* A <button> centres its content vertically; pin the artwork to the top instead. */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: var(--dock-pad-top) calc((var(--dock-slot-w) - var(--dock-size)) / 2) 0;
+  border: 0;
+  background: none;
+  outline: none;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-drag: none;
+  touch-action: manipulation;
+  /* Icons grow from their feet: the bottom edge of the artwork never moves. */
+  transform-origin: 50% calc(var(--dock-pad-top) + var(--dock-size));
+  will-change: transform;
+}
+
+.dock-bounce {
+  position: relative;
+  display: block;
+  width: var(--dock-size);
+  height: var(--dock-size);
+}
+
+/* Laid out at full magnification and scaled back down to rest. With will-change the
+   browser paints it once at that size and reuses the texture at every scale below it. */
+.dock-art {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  display: block;
+  width: calc(var(--dock-size) * var(--dock-art-res));
+  height: calc(var(--dock-size) * var(--dock-art-res));
+  margin-left: calc(var(--dock-size) * var(--dock-art-res) / -2);
+  border-radius: var(--radius-icon);
+  filter: var(--dock-icon-shadow);
+  transform: scale(calc(1 / var(--dock-art-res)));
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
+.dock-art > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Pressed: the icon darkens at once and stays dark until release. */
+.dock-tile:active .dock-art {
+  filter: brightness(0.72) var(--dock-icon-shadow);
+}
+
+/* Keyboard focus only (Tab, then the arrow keys): the row is marked by Dock.tsx as focus arrives. */
+.dock-row.is-keyboard .dock-tile:focus-visible .dock-art {
+  outline: calc(3px * var(--dock-art-res)) solid rgba(var(--accent-rgb), 0.5);
+  outline-offset: calc(2px * var(--dock-art-res));
+}
+
+/* ── Running indicator ─────────────────────────────────────────────────── */
+.dock-dot {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--dock-inset) + 3px);
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--text);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease-in);
+}
+
+.dock-dot.is-on {
+  opacity: 0.82;
+  transition: opacity var(--duration-base) var(--ease-standard);
+}
+
+/* ── Divider between apps and the links / Trash ────────────────────────── */
+.dock-divider {
+  width: calc(var(--dock-size) * 0.34);
+}
+
+.dock-divider::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(var(--dock-pad-top) + var(--dock-size) * 0.06);
+  width: 1px;
+  height: calc(var(--dock-size) * 0.88);
+  margin-left: -0.5px;
+  border-radius: 1px;
+  background: var(--dock-divider);
+}
+
+/* ── Label ─────────────────────────────────────────────────────────────── */
+.dock-label {
+  position: fixed;
+  left: 0;
+  top: 0;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--dock-label-radius);
+  background: var(--material-menu);
+  -webkit-backdrop-filter: var(--blur-menu);
+  backdrop-filter: var(--blur-menu);
+  box-shadow:
+    var(--dock-label-shadow),
+    inset 0 0 0 0.5px var(--edge-inner);
+  color: var(--text);
+  font-size: var(--text-base);
+  font-weight: 400;
+  line-height: 24px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-instant) var(--ease-in);
+}
+
+.dock-label.is-visible {
+  opacity: 1;
+  transition: opacity 50ms var(--ease-standard);
+}
+
+/* The little arrow. It abuts the bubble instead of overlapping it, so the two
+   translucent pieces read as one shape. */
+.dock-label::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: var(--dock-label-arrow, 50%);
+  width: 16px;
+  height: 6px;
+  margin-left: -8px;
+  background: var(--material-menu);
+  -webkit-backdrop-filter: var(--blur-menu);
+  backdrop-filter: var(--blur-menu);
+  clip-path: path('M0 0H16L9.4 5.2Q8 6.3 6.6 5.2Z');
+}
+
+/* ── "Empty Trash" confirmation (the Finder kit's alert, centred on the screen) ── */
+.dock-alert {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  height: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* A screen-level alert does not dim the desktop; the film only keeps clicks off what is behind. */
+.dock-alert .fk-alert-scrim {
+  background: none;
+}
+
+/* ── Phones: fixed 44px icons, the shelf scrolls sideways, no hover ────── */
+@media (max-width: 768px) {
+  .dock {
+    --dock-size: 44px;
+    --dock-slot-w: 50px;
+    --dock-pad-top: 6px;
+    --dock-pad-bottom: 9px;
+    /* Nothing magnifies here, so the artwork is painted at the size it is shown. */
+    --dock-art-res: 1;
+  }
+
+  .dock-row {
+    max-width: calc(100vw - 12px);
+  }
+
+  .dock-scroller {
+    /* Scrolling clips vertically too, so leave head-room for the launch bounce. */
+    --dock-headroom: 30px;
+    --dock-fade: 10px;
+    height: calc(100% + var(--dock-headroom));
+    margin-top: calc(var(--dock-headroom) * -1);
+    padding-top: var(--dock-headroom);
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    border-radius: 0 0 var(--radius-dock) var(--radius-dock);
+    /* Icons scrolled past either end dissolve into the glass instead of being sliced off. */
+    padding-inline: var(--dock-fade);
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--dock-fade),
+      #000 calc(100% - var(--dock-fade)),
+      transparent
+    );
+    mask-image: linear-gradient(to right, transparent, #000 var(--dock-fade), #000 calc(100% - var(--dock-fade)), transparent);
+    /* The head-room must not swallow taps meant for whatever is above the Dock. */
+    pointer-events: none;
+  }
+
+  .dock-slot {
+    pointer-events: auto;
+  }
+
+  .dock-scroller::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dock-slot-link,
+  .dock-label {
+    display: none;
+  }
+}

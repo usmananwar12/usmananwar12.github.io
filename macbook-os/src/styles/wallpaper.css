@@ -1,0 +1,77 @@
+/* ==========================================================================
+   Wallpaper (components/Wallpaper.tsx)
+   Rendered by the desktop, the lock screen and Launchpad.
+   ========================================================================== */
+.os-wallpaper {
+  /* Local: no token covers the wallpaper's own timing, base colour or blur. */
+  --wp-crossfade: 700ms;
+  --wp-base: #050506;
+  --wp-blur: blur(44px) saturate(135%);
+  --wp-blur-bleed: -140px; /* three blur radii past every edge, so the blur never thins out */
+
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: var(--wp-base);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wp-stack {
+  position: absolute;
+  inset: 0;
+}
+
+.os-wallpaper.is-blurred .wp-stack {
+  inset: var(--wp-blur-bleed);
+  filter: var(--wp-blur);
+}
+
+/* One layer per wallpaper. The newest sits on top and fades in over the previous one. */
+.wp-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.wp-layer.is-instant {
+  opacity: 1;
+}
+
+.wp-layer.is-in {
+  opacity: 1;
+  animation: wp-crossfade var(--wp-crossfade) var(--ease-standard) both;
+}
+
+/* First paint on a cold cache: the picture arrives after the desktop does, so it eases in instead of popping. */
+.wp-layer.is-late {
+  animation: wp-crossfade var(--duration-window) var(--ease-standard);
+}
+
+@keyframes wp-crossfade {
+  from {
+    opacity: 0;
+  }
+}
+
+.wp-img,
+.wp-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* A whisper of shade behind the menu bar and the Dock. No radial vignette: a real display has none. */
+.wp-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0, rgba(0, 0, 0, 0) 72px),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0, rgba(0, 0, 0, 0) 150px);
+}

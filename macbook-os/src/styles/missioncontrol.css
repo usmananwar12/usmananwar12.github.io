@@ -1,0 +1,324 @@
+/* ==========================================================================
+   Mission Control (components/MissionControl.tsx, components/missioncontrol/*)
+
+   The windows are the live ones, moved by their own controllers. This layer
+   draws what goes around them: the dimmed desktop, the Spaces bar, and for
+   each window a transparent button that flies with it (hit target and
+   highlight ring) and the title that hangs beneath it. Every pose is written
+   from JS; nothing here positions a window.
+   ========================================================================== */
+.mc {
+  /* Local: no token covers text set straight onto the wallpaper, or this layer's own metrics. */
+  --mc-bar-h: 38px; /* the Spaces bar while it only names the desktop. Mirrored in missioncontrol/layout.ts */
+  --mc-label: rgba(255, 255, 255, 0.9);
+  --mc-label-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 10px rgba(0, 0, 0, 0.35);
+  --mc-ring: 4px; /* the highlight round the window under the pointer, in screen px */
+  --mc-thumb-radius: 6px;
+  --mc-thumb-shadow: 0 0 0 0.5px var(--edge-outer), 0 5px 16px rgba(0, 0, 0, 0.32);
+  --mc-thumb-window: rgba(58, 58, 62, 0.94);
+  --mc-thumb-window-bar: rgba(255, 255, 255, 0.14);
+  --mc-thumb-dock: rgba(255, 255, 255, 0.3);
+
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-mission-control);
+  font-size: var(--text-base);
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+  touch-action: none;
+}
+
+:root[data-theme='light'] .mc {
+  --mc-thumb-window: rgba(244, 244, 246, 0.96);
+  --mc-thumb-window-bar: rgba(0, 0, 0, 0.1);
+}
+
+.mc.is-closing {
+  pointer-events: none;
+}
+
+/* ── The desktop steps back ──────────────────────────────────────────────────
+   Rendered into the desktop stage, so it lies over the wallpaper, the icons and
+   the widgets but under every window. */
+.mc-dim {
+  --mc-dim-z: 1; /* local, inside the stage: the desktop surface is 0, windows start at 10 */
+
+  position: fixed;
+  inset: 0;
+  z-index: var(--mc-dim-z);
+  background: var(--material-scrim);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity var(--duration-scene) var(--ease-standard);
+}
+
+@starting-style {
+  .mc-dim {
+    opacity: 0;
+  }
+}
+
+.mc-dim.is-closing {
+  opacity: 0;
+  transition: opacity var(--duration-window) var(--ease-standard);
+}
+
+/* ── Spaces bar ──────────────────────────────────────────────────────────────
+   One sheet, as tall as the bar ever gets, in a slot that starts under the
+   menu bar. It slides down out of the menu bar until its bottom line (the
+   desktop's name) shows, and the rest of the way to show the thumbnail. */
+.mc-bar {
+  position: absolute;
+  top: var(--menubar-h);
+  left: 0;
+  right: 0;
+  height: var(--mc-bar-open-h);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mc-bar-sheet {
+  position: absolute;
+  inset: 0;
+  background: var(--material-panel);
+  -webkit-backdrop-filter: var(--blur-panel);
+  backdrop-filter: var(--blur-panel);
+  box-shadow: inset 0 -0.5px 0 var(--hairline);
+  pointer-events: auto;
+  transform: translateY(calc(var(--mc-bar-h) - var(--mc-bar-open-h)));
+  transition: transform var(--spring-gentle-duration) var(--spring-gentle);
+}
+
+@starting-style {
+  .mc-bar-sheet {
+    transform: translateY(-100%);
+  }
+}
+
+.mc-bar.is-expanded .mc-bar-sheet {
+  transform: translateY(0);
+  transition: transform var(--spring-smooth-duration) var(--spring-smooth);
+}
+
+.mc.is-closing .mc-bar-sheet {
+  transform: translateY(-100%);
+  transition: transform var(--duration-base) var(--ease-in);
+}
+
+/* The desktop: its picture, and its name on the bar's bottom line. */
+.mc-space {
+  appearance: none;
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 0 14px 11px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: default;
+  outline: none;
+  transform: translateX(-50%);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mc-space-name {
+  padding: 0 6px;
+  border-radius: var(--radius-control);
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.mc-space-thumb {
+  position: relative;
+  display: block;
+  width: var(--mc-thumb-w);
+  height: var(--mc-thumb-h);
+  border-radius: var(--mc-thumb-radius);
+  box-shadow: var(--mc-thumb-shadow);
+  overflow: hidden;
+  /* Shut: folded away into the name beneath it. */
+  opacity: 0;
+  transform: translateY(14px) scale(0.56);
+  transform-origin: 50% 100%;
+  transition:
+    opacity var(--duration-fast) var(--ease-in),
+    transform var(--duration-fast) var(--ease-in);
+}
+
+.mc-bar.is-expanded .mc-space-thumb {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    transform var(--spring-smooth-duration) var(--spring-smooth);
+}
+
+.mc-space:focus-visible .mc-space-thumb {
+  box-shadow:
+    var(--mc-thumb-shadow),
+    0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+.mc-bar:not(.is-expanded) .mc-space:focus-visible .mc-space-name {
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+/* The windows on that desktop, in miniature, stacked in their own order (each carries its window's z-index). */
+.mc-space-windows {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+
+.mc-space-window {
+  position: absolute;
+  border-radius: 1.5px;
+  background: linear-gradient(var(--mc-thumb-window-bar) 0 2.5px, transparent 2.5px), var(--mc-thumb-window);
+  box-shadow: 0 0 0 0.5px var(--edge-outer), 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.mc-space-dock {
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  bottom: 2.5%;
+  height: 6.5%;
+  border-radius: 2px;
+  background: var(--mc-thumb-dock);
+}
+
+/* ── A window's stand-in ─────────────────────────────────────────────────────
+   Exactly the window's size and pose, and invisible: it takes the pointer and
+   the keyboard for a window whose own contents are switched off. */
+.mc-win {
+  appearance: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-window);
+  background: transparent;
+  cursor: default;
+  outline: none;
+  transform-origin: 0 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The highlight. The stand-in is scaled down with its window, so the ring is drawn that much thicker. */
+.mc-win::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 calc(var(--mc-ring) / var(--mc-s, 1)) var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.mc-win:focus-visible::after,
+.mc-win:active::after {
+  opacity: 1;
+  transition-duration: 0s;
+}
+
+@media (hover: hover) {
+  .mc-win:hover::after,
+  .mc-win:has(+ .mc-label .mc-label-chip:hover)::after {
+    opacity: 1;
+    transition-duration: 0s;
+  }
+}
+
+/* ── The title beneath a window ──────────────────────────────────────────────
+   A zero-width anchor at the middle of the window's bottom edge; the chip
+   centres itself on it. */
+.mc-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 22px; /* mirrored as LABEL_HEIGHT in missioncontrol/layout.ts */
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity var(--duration-window) var(--ease-standard) 140ms;
+}
+
+@starting-style {
+  .mc-label {
+    opacity: 0;
+  }
+}
+
+.mc.is-closing .mc-label {
+  opacity: 0;
+  transition: opacity var(--duration-instant) var(--ease-in);
+}
+
+.mc-label-chip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 22px;
+  color: var(--mc-label);
+  text-shadow: var(--mc-label-shadow);
+  font-weight: 500;
+  line-height: 16px;
+  pointer-events: auto;
+  /* At rest the titles keep quiet; the one under the pointer speaks up. */
+  opacity: 0.7;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.mc-label-chip > :first-child {
+  flex: none;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+
+.mc-label-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-win:focus-visible + .mc-label .mc-label-chip,
+.mc-win:active + .mc-label .mc-label-chip {
+  opacity: 1;
+  transition-duration: 0s;
+}
+
+@media (hover: hover) {
+  .mc-win:hover + .mc-label .mc-label-chip,
+  .mc-label-chip:hover {
+    opacity: 1;
+    transition-duration: 0s;
+  }
+}
+
+/* ── Phones: no pointer to highlight with, so every title is at full strength ── */
+@media (max-width: 768px) {
+  .mc {
+    --mc-ring: 3px;
+    font-size: var(--text-sm);
+  }
+
+  .mc-label-chip {
+    gap: 4px;
+    opacity: 0.92;
+  }
+}

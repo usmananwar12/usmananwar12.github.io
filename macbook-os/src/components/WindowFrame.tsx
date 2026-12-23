@@ -1,231 +1,191 @@
-import React, { useEffect, useRef } from 'react';
-import { AppId, WindowState } from '../types/os';
+import '../styles/window.css';
+import React, { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { APPS, MOBILE_BREAKPOINT } from '../os/apps';
+import { os } from '../os/store';
+import { WindowState } from '../types/os';
+import { TileAction } from './window/TilePopover';
+import { TrafficLights } from './window/TrafficLights';
+import { ResizeDir, restingFrame, WindowController } from './window/WindowController';
 
 interface WindowFrameProps {
   win: WindowState;
   isActive: boolean;
-  onFocus: (id: AppId) => void;
-  onClose: (id: AppId) => void;
-  onMinimize: (id: AppId) => void;
-  onToggleMaximize: (id: AppId) => void;
-  onUpdateBounds: (id: AppId, partial: Partial<Pick<WindowState, 'x' | 'y' | 'width' | 'height'>>) => void;
   children: React.ReactNode;
 }
 
-type ResizeDir = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
+const RESIZE_DIRS: ResizeDir[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 
-export const WindowFrame: React.FC<WindowFrameProps> = ({
-  win,
-  isActive,
-  onFocus,
-  onClose,
-  onMinimize,
-  onToggleMaximize,
-  onUpdateBounds,
-  children,
-}) => {
-  const dragRef = useRef<{
-    startX: number;
-    startY: number;
-    origX: number;
-    origY: number;
-  } | null>(null);
+const CONTROLS =
+  'button, a, input, textarea, select, [role="button"], [contenteditable="true"], [data-no-drag], .win-resize';
+const CHROME = '[data-window-drag], .win-traffic-lights, .win-resize';
+const TEXT_FIELDS = 'input, textarea, [contenteditable="true"]';
 
-  const resizeRef = useRef<{
-    dir: ResizeDir;
-    startX: number;
-    startY: number;
-    origX: number;
-    origY: number;
-    origW: number;
-    origH: number;
-  } | null>(null);
+/**
+ * The drag contract, for both kinds of chrome: any element marked
+ * `data-window-drag` moves the window when pressed and zooms it when
+ * double-clicked, unless the press lands on a control or on `data-no-drag`.
+ * The classic title bar is marked by the frame; a unified app marks its own
+ * toolbar (or any empty strip) and keeps the first `var(--tl-reserve)` px of it
+ * clear for the traffic lights, which the frame floats over the top-left corner,
+ * centred on `var(--toolbar-h)`.
+ */
+function isDragPress(e: React.PointerEvent<HTMLElement>, unified: boolean, toolbarHeight: number) {
+  const root = e.currentTarget;
+  const target = e.target as HTMLElement;
+  if (!root.contains(target) || target.closest(CONTROLS)) return false;
+  if (target.closest('[data-window-drag]')) return true;
+  // Safety net: a unified app that has not marked any drag strip is still movable by its toolbar.
+  if (!unified || root.querySelector('[data-window-drag]')) return false;
+  return e.clientY - root.getBoundingClientRect().top <= toolbarHeight;
+}
 
+/** Re-render when the viewport changes: zoomed, tiled and phone frames all derive from it. */
+function useViewportChange() {
+  const [, bump] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
-    const handlePointerMove = (e: PointerEvent) => {
-      if (dragRef.current) {
-        const dx = e.clientX - dragRef.current.startX;
-        const dy = e.clientY - dragRef.current.startY;
-        const nextX = Math.max(-win.width + 140, Math.min(window.innerWidth - 140, dragRef.current.origX + dx));
-        const nextY = Math.max(28, Math.min(window.innerHeight - 90, dragRef.current.origY + dy));
-        onUpdateBounds(win.id, { x: nextX, y: nextY });
-      } else if (resizeRef.current) {
-        const { dir, startX, startY, origX, origY, origW, origH } = resizeRef.current;
-        const dx = e.clientX - startX;
-        const dy = e.clientY - startY;
+    window.addEventListener('resize', bump);
+    return () => window.removeEventListener('resize', bump);
+  }, []);
+}
 
-        let nextX = origX;
-        let nextY = origY;
-        let nextW = origW;
-        let nextH = origH;
+/**
+ * One window. The store holds the logical state (open, minimized, zoomed,
+ * bounds, z-order); WindowController turns every change of it into motion and
+ * owns the element's geometry, so nothing here re-renders while a window moves.
+ *
+ * A minimized window stays mounted (hidden and inert) so its app keeps running.
+ * A closed window unmounts, and its app with it, once the close animation ends.
+ */
+export const WindowFrame: React.FC<WindowFrameProps> = ({ win, isActive, children }) => {
+  const [rendered, setRendered] = useState(win.isOpen);
+  if (win.isOpen && !rendered) setRendered(true);
 
-        if (dir.includes('e')) {
-          nextW = Math.max(win.minWidth, origW + dx);
-        }
-        if (dir.includes('s')) {
-          nextH = Math.max(win.minHeight, origH + dy);
-        }
-        if (dir.includes('w')) {
-          const proposedW = Math.max(win.minWidth, origW - dx);
-          nextX = origX + (origW - proposedW);
-          nextW = proposedW;
-        }
-        if (dir.includes('n')) {
-          const proposedH = Math.max(win.minHeight, origH - dy);
-          const proposedY = origY + (origH - proposedH);
-          if (proposedY >= 28) {
-            nextY = proposedY;
-            nextH = proposedH;
-          }
-        }
+  // Closing resets the stored window (zoom, minimize), so the frame keeps showing
+  // the last open state while the close animation plays.
+  const lastOpen = useRef(win);
+  if (win.isOpen) lastOpen.current = win;
+  const view = win.isOpen ? win : lastOpen.current;
 
-        onUpdateBounds(win.id, { x: nextX, y: nextY, width: nextW, height: nextH });
-      }
+  // A window on its way out (closing, or mid-genie) keeps the look it left with.
+  const live = win.isOpen && !win.isMinimized;
+  const lastActive = useRef(isActive);
+  if (live) lastActive.current = isActive;
+  const looksActive = live ? isActive : lastActive.current;
+
+  const controllerRef = useRef<WindowController | null>(null);
+  if (!controllerRef.current) controllerRef.current = new WindowController(win.id);
+  const controller = controllerRef.current;
+
+  const elRef = useRef<HTMLElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const pressedHandle = useRef(false);
+  const isOpenRef = useRef(win.isOpen);
+  isOpenRef.current = win.isOpen;
+
+  useViewportChange();
+
+  const handleClosed = useCallback(() => {
+    if (!isOpenRef.current) setRendered(false);
+  }, []);
+
+  useLayoutEffect(() => {
+    controller.sync(rendered ? elRef.current : null, previewRef.current, view, win.isOpen, handleClosed);
+  });
+  useLayoutEffect(() => () => controller.dispose(), [controller]);
+
+  // Only the front window has the keyboard. Brought forward from the Dock or the app switcher,
+  // another window must not leave typing going into a field of this one.
+  useEffect(() => {
+    const focused = document.activeElement;
+    if (!isActive && focused instanceof HTMLElement && elRef.current?.contains(focused)) focused.blur();
+  }, [isActive]);
+
+  const handleTile = useCallback(
+    (action: TileAction) => {
+      if (action === 'center') controller.center();
+      else controller.tileTo(action);
+    },
+    [controller],
+  );
+
+  // The controller owns the geometry, but the element is born at its resting frame so an app
+  // that measures itself on mount sees the real size. These values never change afterwards,
+  // so React never writes them again.
+  const bornAt = useRef<React.CSSProperties | null>(null);
+  if (!rendered) {
+    bornAt.current = null;
+    return null;
+  }
+  if (!bornAt.current) {
+    const frame = restingFrame(view);
+    bornAt.current = {
+      transform: `translate3d(${frame.x}px, ${frame.y}px, 0)`,
+      width: frame.width,
+      height: frame.height,
     };
+  }
 
-    const handlePointerUp = () => {
-      dragRef.current = null;
-      resizeRef.current = null;
-      document.body.style.userSelect = '';
-      document.body.classList.remove('is-window-interacting');
-    };
+  const id = view.id;
+  const meta = APPS[id];
+  const unified = meta.chrome === 'unified';
+  const lights = <TrafficLights id={id} onTile={handleTile} />;
 
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerUp);
-    window.addEventListener('pointercancel', handlePointerUp);
-    return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
-      window.removeEventListener('pointercancel', handlePointerUp);
-      document.body.classList.remove('is-window-interacting');
-    };
-  }, [win.id, win.minWidth, win.minHeight, win.width, onUpdateBounds]);
-
-  if (!win.isOpen || win.isMinimized) return null;
-
-  const startDrag = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest('.win-traffic-lights')) return;
-    if (win.isMaximized) return;
-    if (window.innerWidth <= 768) return;
-    onFocus(win.id);
-    dragRef.current = {
-      startX: e.clientX,
-      startY: e.clientY,
-      origX: win.x,
-      origY: win.y,
-    };
-    document.body.style.userSelect = 'none';
-    document.body.classList.add('is-window-interacting');
-  };
-
-  const startResize = (dir: ResizeDir) => (e: React.PointerEvent) => {
-    e.stopPropagation();
-    if (win.isMaximized || window.innerWidth <= 768) return;
-    onFocus(win.id);
-    resizeRef.current = {
-      dir,
-      startX: e.clientX,
-      startY: e.clientY,
-      origX: win.x,
-      origY: win.y,
-      origW: win.width,
-      origH: win.height,
-    };
-    document.body.style.userSelect = 'none';
-    document.body.classList.add('is-window-interacting');
-  };
-
-  const style: React.CSSProperties = win.isMaximized
-    ? {
-        zIndex: win.zIndex,
-        top: 28,
-        left: 0,
-        width: '100vw',
-        height: 'calc(100vh - 28px)',
-        borderRadius: 0,
-      }
-    : {
-        zIndex: win.zIndex,
-        transform: `translate3d(${win.x}px, ${win.y}px, 0)`,
-        width: win.width,
-        height: win.height,
-      };
+  const className = [
+    'mac-window',
+    looksActive ? 'is-active' : 'is-inactive',
+    view.isMaximized ? 'is-maximized' : '',
+    unified ? 'chrome-unified' : 'chrome-titlebar',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <section
-      className={`mac-window ${isActive ? 'is-active' : 'is-inactive'} ${win.isMaximized ? 'is-maximized' : ''}`}
-      style={style}
-      onPointerDown={() => onFocus(win.id)}
-      aria-label={win.title}
-    >
-      <header
-        className="win-titlebar"
-        onPointerDown={startDrag}
-        onDoubleClick={() => onToggleMaximize(win.id)}
+    <>
+      {/* The edge-tiling preview. Same z-index and earlier in the DOM, so it sits right under its window. */}
+      <div ref={previewRef} className="win-tile-preview" style={{ zIndex: view.zIndex }} aria-hidden="true" />
+      <section
+        ref={elRef}
+        data-app-id={id}
+        className={className}
+        style={{ ...bornAt.current, zIndex: view.zIndex, '--toolbar-h': `${meta.toolbarHeight}px` } as React.CSSProperties}
+        aria-label={view.title}
+        onPointerDownCapture={(e) => {
+          // Closing or minimizing a window in the background does not bring it forward first.
+          if (!(e.target as Element).closest('.tl-close, .tl-min')) os.focusWindow(id);
+        }}
+        onPointerDown={(e) => {
+          pressedHandle.current = isDragPress(e, unified, meta.toolbarHeight);
+          if (pressedHandle.current) controller.startDrag(e.nativeEvent);
+        }}
+        onDoubleClick={() => {
+          if (pressedHandle.current && window.innerWidth > MOBILE_BREAKPOINT) os.toggleMaximize(id);
+        }}
+        onContextMenu={(e) => {
+          // A window's own chrome has no context menu, and must never show the browser's.
+          const target = e.target as Element;
+          if (target.closest(CHROME) && !target.closest(TEXT_FIELDS)) e.preventDefault();
+        }}
       >
-        <div className="win-traffic-lights" role="group" aria-label="Window controls">
-          <button
-            type="button"
-            className="tl-btn tl-close"
-            onClick={(e) => {
-              e.stopPropagation();
-              onClose(win.id);
-            }}
-            aria-label="Close window"
-            title="Close"
-          >
-            <svg viewBox="0 0 12 12" width="8" height="8">
-              <path d="M3 3L9 9M9 3L3 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            className="tl-btn tl-min"
-            onClick={(e) => {
-              e.stopPropagation();
-              onMinimize(win.id);
-            }}
-            aria-label="Minimize window"
-            title="Minimize"
-          >
-            <svg viewBox="0 0 12 12" width="8" height="8">
-              <path d="M2.5 6H9.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            className="tl-btn tl-max"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleMaximize(win.id);
-            }}
-            aria-label="Zoom window"
-            title={win.isMaximized ? 'Restore' : 'Maximize'}
-          >
-            <svg viewBox="0 0 12 12" width="8" height="8">
-              <path d="M3 4.8V3H4.8M9 7.2V9H7.2M3 3L5.2 5.2M9 9L6.8 6.8" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-        </div>
+        {unified ? (
+          lights
+        ) : (
+          <header className="win-titlebar" data-window-drag>
+            {lights}
+            <div className="win-title">{view.title}</div>
+          </header>
+        )}
 
-        <div className="win-title">{win.title}</div>
-        <div className="win-title-spacer" />
-      </header>
+        <div className="win-body">{children}</div>
 
-      <div className="win-body">{children}</div>
-
-      {!win.isMaximized && (
-        <>
-          <div className="resize-handle rh-n" onPointerDown={startResize('n')} />
-          <div className="resize-handle rh-s" onPointerDown={startResize('s')} />
-          <div className="resize-handle rh-e" onPointerDown={startResize('e')} />
-          <div className="resize-handle rh-w" onPointerDown={startResize('w')} />
-          <div className="resize-handle rh-ne" onPointerDown={startResize('ne')} />
-          <div className="resize-handle rh-nw" onPointerDown={startResize('nw')} />
-          <div className="resize-handle rh-se" onPointerDown={startResize('se')} />
-          <div className="resize-handle rh-sw" onPointerDown={startResize('sw')} />
-        </>
-      )}
-    </section>
+        {RESIZE_DIRS.map((dir) => (
+          <div
+            key={dir}
+            className="win-resize"
+            data-dir={dir}
+            onPointerDown={(e) => controller.startResize(dir, e.currentTarget, e.nativeEvent)}
+          />
+        ))}
+      </section>
+    </>
   );
 };

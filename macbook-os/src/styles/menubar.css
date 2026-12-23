@@ -1,0 +1,665 @@
+/* ==========================================================================
+   The menu bar (components/MenuBar.tsx, components/menubar/*)
+   Menus themselves come from components/ui/Menu.tsx.
+   ========================================================================== */
+
+/* Local properties: tokens.css has no notion of "what is behind the bar".
+   macOS colours the bar's text from the wallpaper, not from the appearance,
+   so a light appearance over a dark picture still gets a clear bar and white
+   titles. These cover that case; everything else is a token. */
+.macos-menubar {
+  --mb-fg: #ffffff;
+  --mb-material: var(--material-menubar);
+  --mb-highlight: rgba(255, 255, 255, 0.2);
+  --mb-pressed: rgba(255, 255, 255, 0.28);
+  --mb-text-shadow: 0 0 1px rgba(0, 0, 0, 0.18), 0 1px 2.5px rgba(0, 0, 0, 0.26);
+  --mb-glyph-shadow: drop-shadow(0 0.5px 1.2px rgba(0, 0, 0, 0.3));
+  --mb-item-h: 22px;
+  --mb-item-radius: 6px;
+}
+
+:root[data-theme='light'] .macos-menubar[data-tone='on-dark'] {
+  --mb-material: rgba(22, 22, 26, 0.14);
+}
+
+.macos-menubar[data-tone='on-light'] {
+  --mb-fg: var(--menubar-text);
+  --mb-highlight: rgba(0, 0, 0, 0.1);
+  --mb-pressed: rgba(0, 0, 0, 0.16);
+  --mb-text-shadow: none;
+  --mb-glyph-shadow: none;
+}
+
+.macos-menubar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-menubar);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--menubar-h);
+  padding: 0 5px;
+  background: var(--mb-material);
+  -webkit-backdrop-filter: var(--blur-menubar);
+  backdrop-filter: var(--blur-menubar);
+  color: var(--mb-fg);
+  font-size: var(--text-base);
+  font-weight: 400;
+  line-height: 1;
+  text-shadow: var(--mb-text-shadow);
+  /* Native menu bar text is drawn with macOS's stem darkening, which 'antialiased' strips. */
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+  transition: background-color var(--duration-base) var(--ease-standard);
+}
+
+.mb-left,
+.mb-right {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  min-width: 0;
+}
+
+.mb-left {
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+
+.mb-right {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+/* ── One item on the bar: a menu title or a status item ──────────────────── */
+.mb-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  height: var(--mb-item-h);
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--mb-item-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  text-shadow: inherit;
+  letter-spacing: inherit;
+  cursor: default;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* No hover state: the real bar only lights a title while it is pressed or its menu is open. */
+.mb-item:active {
+  background: var(--mb-pressed);
+}
+
+.mb-item.is-open {
+  background: var(--mb-highlight);
+}
+
+.mb-item:focus-visible {
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+.mb-apple {
+  padding: 0 11px;
+}
+
+.mb-app-name {
+  font-weight: 600;
+}
+
+.mb-glyph {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+  filter: var(--mb-glyph-shadow);
+}
+
+/* The logo's optical centre sits a little above its box: the leaf adds height at the top. */
+.mb-glyph-apple {
+  transform: translateY(-1px);
+}
+
+/* ── Status items ────────────────────────────────────────────────────────── */
+.mb-status {
+  padding: 0 8px;
+}
+
+.mb-battery-low {
+  fill: var(--sys-red);
+}
+
+.mb-clock {
+  gap: 7px;
+  padding: 0 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Not enough room for the app's menu titles (MenuBar.tsx measures): the status side gives way in steps. */
+.macos-menubar:is([data-squeeze='1'], [data-squeeze='2'], [data-squeeze='3']) .mb-clock-date,
+.macos-menubar:is([data-squeeze='2'], [data-squeeze='3']) .mb-battery,
+.macos-menubar[data-squeeze='3'] .mb-wifi {
+  display: none;
+}
+
+/* A finger gets the bar's whole height (and the gaps between items) as the target, not just the 22px pill. */
+@media (pointer: coarse) {
+  .mb-item::after {
+    content: '';
+    position: absolute;
+    inset: -3px -2px;
+  }
+}
+
+/* ── Phones: Apple menu and app name on the left; Spotlight, Control Center and the time on the right ── */
+@media (max-width: 768px) {
+  .mb-clock-date {
+    display: none;
+  }
+
+  .mb-app-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 1;
+    display: block;
+    line-height: var(--mb-item-h);
+  }
+}
+
+/* ==========================================================================
+   Status menus. They are the shared <Menu>, told apart by their aria-label,
+   with their rows restyled into the module look the real ones have.
+   ========================================================================== */
+.os-menu[aria-label='Battery'] .os-menu-item:first-child,
+.os-menu[aria-label='Wi-Fi'] .os-menu-item:first-child {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.os-menu[aria-label='Battery'] .os-menu-item:first-child .os-menu-shortcut {
+  color: var(--text-muted);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.os-menu[aria-label='Battery'] .os-menu-header {
+  font-weight: 400;
+  padding-top: 2px;
+}
+
+/* Wi-Fi: taller rows, a switch on the title row, round network badges. */
+.os-menu[aria-label='Wi-Fi'] .os-menu-item {
+  position: relative;
+  height: 30px;
+}
+
+.os-menu[aria-label='Wi-Fi'] .os-menu-item.is-active,
+.os-menu[aria-label='Wi-Fi'] .os-menu-item.is-flashing {
+  background: var(--fill-hover);
+  color: var(--text);
+  animation: none;
+}
+
+.os-menu[aria-label='Wi-Fi'] .os-menu-item:first-child.is-active {
+  background: transparent;
+}
+
+.os-menu[aria-label='Wi-Fi'] .os-menu-item:last-child {
+  height: 24px;
+}
+
+.os-menu[aria-label='Wi-Fi'] .os-menu-icon {
+  width: 22px;
+  opacity: 1;
+}
+
+.os-menu[aria-label='Wi-Fi'] .os-menu-item:first-child .os-menu-icon {
+  order: 2;
+  width: 30px;
+}
+
+.mb-wifi-switch-hit {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 9px;
+}
+
+.mb-switch {
+  position: relative;
+  display: block;
+  width: 30px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--fill-pressed);
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.mb-switch.is-on {
+  background: var(--accent);
+}
+
+.mb-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.28);
+  transition: transform var(--spring-snappy-duration) var(--spring-snappy);
+}
+
+.mb-switch.is-on .mb-switch-knob {
+  transform: translateX(12px);
+}
+
+.mb-net-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--fill-control);
+  color: var(--text);
+}
+
+.mb-net-icon svg {
+  transform: translateY(-0.5px);
+}
+
+.mb-net-icon.is-joined {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.mb-net-lock {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  display: block;
+  color: var(--text-muted);
+  transform: translateY(-50%);
+}
+
+.mb-net-lock svg {
+  display: block;
+}
+
+/* ==========================================================================
+   About <App> panel (components/menubar/AboutAppPanel.tsx)
+   ========================================================================== */
+.mb-about {
+  position: fixed;
+  top: 22vh;
+  left: 50%;
+  z-index: var(--z-modal);
+  width: 284px;
+  margin-left: -142px;
+  border-radius: var(--radius-window);
+  background: var(--material-window);
+  -webkit-backdrop-filter: var(--blur-window);
+  backdrop-filter: var(--blur-window);
+  box-shadow: var(--shadow-active), inset 0 0 0 0.5px var(--edge-inner);
+  color: var(--text);
+  font-size: var(--text-base);
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+  transform-origin: 50% 40%;
+  animation: mb-about-in var(--spring-snappy-duration) var(--spring-snappy) both;
+}
+
+.mb-about.is-closing {
+  animation: mb-about-out var(--duration-fast) var(--ease-in) both;
+  pointer-events: none;
+}
+
+@keyframes mb-about-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+@keyframes mb-about-out {
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+.mb-about-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 9px;
+}
+
+.mb-about-close,
+.mb-about-light {
+  display: block;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tl-inactive);
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+  cursor: default;
+}
+
+.mb-about-close {
+  position: relative;
+  background: var(--tl-close);
+  outline: none;
+}
+
+.mb-about-close::before,
+.mb-about-close::after {
+  content: '';
+  position: absolute;
+  top: 5.5px;
+  left: 3px;
+  width: 6px;
+  height: 1px;
+  border-radius: 1px;
+  background: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transform: rotate(45deg);
+}
+
+.mb-about-close::after {
+  transform: rotate(-45deg);
+}
+
+.mb-about-titlebar:hover .mb-about-close::before,
+.mb-about-titlebar:hover .mb-about-close::after {
+  opacity: 1;
+}
+
+.mb-about-close:focus-visible {
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+.mb-about-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 24px 22px;
+}
+
+.mb-about-name {
+  margin-top: 12px;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.mb-about-version {
+  margin-top: 5px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.mb-about-blurb {
+  margin: 12px 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.mb-about-copyright {
+  margin: 12px 0 0;
+  color: var(--text-subtle);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+/* ==========================================================================
+   Restart / Shut Down / Log Out alert (components/menubar/PowerAlert.tsx)
+   The system alert: icon over a bold question, the countdown line, two
+   full-width buttons. It floats over a desktop that stays live.
+   ========================================================================== */
+.mb-alert-layer {
+  /* Push button faces: a control lit from above, sitting on menu material. */
+  --mb-push-fill: rgba(255, 255, 255, 0.16);
+  --mb-push-fill-pressed: rgba(255, 255, 255, 0.26);
+  --mb-push-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.28), 0 1px 1.5px rgba(0, 0, 0, 0.3);
+  --mb-check-off: rgba(255, 255, 255, 0.14);
+  --mb-check-edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.24);
+
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  /* Alerts sit in the upper third of the screen, not dead centre. */
+  padding: max(calc(var(--menubar-h) + 12px), 21vh) 16px 0;
+  pointer-events: none;
+}
+
+:root[data-theme='light'] .mb-alert-layer {
+  --mb-push-fill: #ffffff;
+  --mb-push-fill-pressed: #ececee;
+  --mb-push-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14), 0 1px 1.5px rgba(0, 0, 0, 0.16);
+  --mb-check-off: #ffffff;
+  --mb-check-edge: inset 0 0 0 0.5px rgba(0, 0, 0, 0.26), inset 0 1px 1.5px rgba(0, 0, 0, 0.1);
+}
+
+.mb-alert {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 292px;
+  max-width: 100%;
+  padding: 20px 16px 16px;
+  border-radius: 14px;
+  background: var(--material-menu);
+  -webkit-backdrop-filter: var(--blur-menu);
+  backdrop-filter: var(--blur-menu);
+  box-shadow: var(--shadow-active), inset 0 0 0 0.5px var(--edge-inner);
+  color: var(--text);
+  font-size: var(--text-base);
+  text-align: center;
+  outline: none;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+  animation: mb-alert-in var(--spring-snappy-duration) var(--spring-snappy) both;
+}
+
+.mb-alert-layer.is-closing .mb-alert {
+  animation: mb-alert-out 150ms var(--ease-in) both;
+  pointer-events: none;
+}
+
+@keyframes mb-alert-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  45% {
+    opacity: 1;
+  }
+}
+
+@keyframes mb-alert-out {
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+.mb-alert-icon {
+  margin-bottom: 14px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+}
+
+.mb-alert-title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 16px;
+  text-wrap: balance;
+}
+
+.mb-alert-message {
+  margin: 8px 0 0;
+  font-size: var(--text-sm);
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+
+.mb-alert-check {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  line-height: 16px;
+}
+
+.mb-alert-check input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: default;
+}
+
+.mb-alert-check-box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 3.5px;
+  background: var(--mb-check-off);
+  box-shadow: var(--mb-check-edge);
+  color: transparent;
+}
+
+.mb-alert-check input:checked + .mb-alert-check-box {
+  background: linear-gradient(rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0)), var(--accent);
+  box-shadow: 0 0 0 0.5px rgba(var(--accent-rgb), 0.12), 0 0.5px 1px rgba(0, 0, 0, 0.2);
+  color: var(--text-on-accent);
+}
+
+.mb-alert-check input:active + .mb-alert-check-box {
+  filter: brightness(0.88);
+}
+
+.mb-alert-check input:focus-visible + .mb-alert-check-box {
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+.mb-alert-buttons {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin-top: 16px;
+}
+
+.mb-push {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--mb-push-fill);
+  box-shadow: var(--mb-push-shadow);
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  outline: none;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mb-push:active {
+  background: var(--mb-push-fill-pressed);
+}
+
+.mb-push.is-default {
+  background: linear-gradient(rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0)), var(--accent);
+  box-shadow: 0 0 0 0.5px rgba(var(--accent-rgb), 0.12), 0 1px 1px rgba(0, 0, 0, 0.2);
+  color: var(--text-on-accent);
+}
+
+.mb-push.is-default:active {
+  background: linear-gradient(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.12)), var(--accent);
+}
+
+.mb-push:focus-visible {
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+/* ==========================================================================
+   Touch: a finger needs taller rows than a pointer does. This reaches into the
+   shared <Menu> on purpose, so context menus and Dock menus get the same rows.
+   ========================================================================== */
+@media (pointer: coarse) {
+  .os-menu {
+    font-size: var(--text-md);
+  }
+
+  .os-menu .os-menu-item,
+  .os-menu[aria-label='Wi-Fi'] .os-menu-item,
+  .os-menu[aria-label='Wi-Fi'] .os-menu-item:last-child {
+    height: 36px;
+    padding: 0 12px;
+  }
+
+  .os-menu .os-menu-shortcut {
+    font-size: var(--text-md);
+  }
+
+  .os-menu .os-menu-sep {
+    margin: 6px 12px;
+  }
+
+  .os-menu .os-menu-header {
+    padding: 8px 12px 5px;
+    font-size: 12px;
+  }
+
+  .mb-push {
+    height: 36px;
+  }
+
+  .mb-alert-check {
+    min-height: 28px;
+  }
+}

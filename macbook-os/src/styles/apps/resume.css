@@ -1,0 +1,514 @@
+/* ==========================================================================
+   Preview (apps/ResumeApp.tsx, apps/preview/*)
+   ========================================================================== */
+.pv-app {
+  /* Local tokens: the neutral grey Preview lays pages on, and the page's own shadow. */
+  --pv-canvas: #28282a;
+  --pv-page-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.32);
+  --pv-sidebar-w: 168px;
+  --pv-pad: 24px;
+
+  position: relative;
+  container: pv / inline-size;
+  overflow: hidden;
+}
+
+:root[data-theme='light'] .pv-app {
+  --pv-canvas: #e8e8ea;
+  --pv-page-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+/* ── Sidebar: lies under the main pane, which is clipped back to reveal it ── */
+.pv-sidebar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--pv-sidebar-w);
+  display: flex;
+  flex-direction: column;
+  box-shadow: inset -1px 0 0 var(--fk-separator);
+  transform: translateX(-100%);
+  transition: transform var(--duration-base) var(--ease-in);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pv-app[data-sidebar='true'] .pv-sidebar {
+  transform: none;
+  transition: transform var(--spring-smooth-duration) var(--spring-smooth);
+}
+
+.pv-sidebar-top {
+  flex: none;
+  height: var(--toolbar-h, 52px);
+}
+
+.pv-sidebar-head {
+  flex: none;
+  padding: 0 16px 6px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pv-thumbs {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 0 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.pv-thumb {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: default;
+  outline: none;
+}
+
+.pv-thumb.is-selected {
+  background: var(--fill-selected);
+}
+
+.pv-thumb:focus-visible {
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+.pv-thumb-page {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 135px;
+  transition: transform var(--spring-smooth-duration) var(--spring-smooth);
+}
+
+.pv-thumb-label {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mac-window.is-active .pv-thumb.is-selected .pv-thumb-label {
+  background: var(--fk-selection);
+  color: var(--text-on-accent);
+}
+
+/* ── Main pane ───────────────────────────────────────────────────────────── */
+.pv-main {
+  --pv-inset: 0px;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  clip-path: inset(0 0 0 var(--pv-inset));
+  transition: clip-path var(--duration-base) var(--ease-in);
+}
+
+.pv-app[data-sidebar='true'] .pv-main {
+  --pv-inset: var(--pv-sidebar-w);
+  transition: clip-path var(--spring-smooth-duration) var(--spring-smooth);
+}
+
+/* The sidebar button sits beside the traffic lights whether the sidebar is open or not. */
+.pv-lead {
+  position: absolute;
+  top: 0;
+  left: var(--tl-reserve, 84px);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  height: var(--toolbar-h, 52px);
+}
+
+.pv-toolbar {
+  /* Room for the traffic lights and the sidebar button, which float above. */
+  padding-left: calc(var(--tl-reserve, 84px) + 40px);
+}
+
+.pv-title {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  /* When room runs out the title gives way long before the search field does. */
+  flex-shrink: 6;
+  transform: translateX(0);
+  transition: transform var(--duration-base) var(--ease-in);
+}
+
+/* With the sidebar open the title starts just past the sidebar's edge. */
+.pv-app[data-sidebar='true'] .pv-title {
+  transform: translateX(calc(var(--pv-inset) - var(--tl-reserve, 84px) - 40px + 14px));
+  transition: transform var(--spring-smooth-duration) var(--spring-smooth);
+}
+
+.pv-title strong {
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pv-title span {
+  font-size: var(--text-sm);
+  line-height: 13px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.mac-window.is-inactive .pv-title strong,
+.mac-window.is-inactive .pv-title span {
+  color: var(--text-subtle);
+}
+
+.pv-search {
+  flex: 0 1 180px;
+  margin-left: 4px;
+}
+
+/* ── Canvas and page ─────────────────────────────────────────────────────── */
+.pv-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.pv-canvas {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  padding: var(--pv-pad) var(--pv-pad) var(--pv-pad) calc(var(--pv-inset) + var(--pv-pad));
+  background: var(--pv-canvas);
+  outline: none;
+}
+
+/* The markup bar takes its height off the top of the canvas. */
+.pv-app[data-markup='true'] .pv-canvas {
+  padding-top: calc(var(--pv-pad) + 36px);
+}
+
+.pv-canvas.is-highlighting {
+  cursor: text;
+}
+
+.pv-page {
+  position: relative;
+  flex: none;
+  /* auto margins centre the page, and unlike justify-content never push an oversized page out of reach */
+  margin: auto;
+  transform-origin: 0 0;
+  background: #fff;
+  box-shadow: var(--pv-page-shadow);
+}
+
+.pv-page .rs-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.pv-canvas.is-highlighting .rs-sheet ::selection {
+  background: rgba(255, 214, 10, 0.6);
+  color: inherit;
+}
+
+::highlight(pv-find) {
+  background-color: rgba(255, 214, 10, 0.5);
+  color: inherit;
+}
+
+::highlight(pv-find-current) {
+  background-color: #ffd60a;
+  color: #000;
+}
+
+/* ── Markup toolbar: drops in over the top of the canvas ─────────────────── */
+.pv-markup {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--pv-inset);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 36px;
+  background: var(--fk-toolbar);
+  box-shadow: inset 0 -1px 0 var(--fk-separator);
+  transform: translateY(-100%);
+  opacity: 0;
+  transition:
+    transform var(--duration-fast) var(--ease-in),
+    opacity var(--duration-fast) var(--ease-in);
+}
+
+.pv-markup[data-open='true'] {
+  transform: none;
+  opacity: 1;
+  transition:
+    transform var(--spring-smooth-duration) var(--spring-smooth),
+    opacity var(--duration-fast) var(--ease-out);
+}
+
+/* ── The page ────────────────────────────────────────────────────────────── */
+.rs-sheet {
+  --rs-ink: #1d1d1f;
+  --rs-soft: #515154;
+  --rs-rule: #d2d2d7;
+
+  width: 816px;
+  min-height: 1056px;
+  padding: 50px 62px 40px;
+  background: #fff;
+  color: var(--rs-ink);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  line-height: 1.5;
+  text-align: left;
+  cursor: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.rs-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  padding-bottom: 15px;
+  border-bottom: 1.5px solid var(--rs-ink);
+  margin-bottom: 18px;
+}
+
+.rs-header h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.022em;
+}
+
+.rs-role {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--rs-soft);
+}
+
+.rs-contact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--rs-soft);
+  white-space: nowrap;
+}
+
+.rs-section {
+  margin-bottom: 16px;
+}
+
+.rs-section:last-child {
+  margin-bottom: 0;
+}
+
+.rs-section h2 {
+  margin: 0 0 8px;
+  padding-bottom: 5px;
+  border-bottom: 0.5px solid var(--rs-rule);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.008em;
+  color: var(--rs-ink);
+}
+
+.rs-section p {
+  margin: 0;
+}
+
+.rs-section p,
+.rs-section li,
+.rs-proj-line,
+.rs-skills div {
+  color: #2c2c2e;
+}
+
+.rs-section strong {
+  font-weight: 600;
+  color: var(--rs-ink);
+}
+
+.rs-item + .rs-item {
+  margin-top: 10px;
+}
+
+.rs-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 3px;
+  font-size: 12.5px;
+}
+
+.rs-item-head span {
+  flex: none;
+  font-size: 11px;
+  color: var(--rs-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.rs-item ul {
+  margin: 3px 0 5px;
+  padding-left: 16px;
+}
+
+.rs-item li::marker {
+  color: var(--rs-soft);
+}
+
+.rs-meta {
+  color: var(--rs-soft);
+}
+
+.rs-proj-list,
+.rs-skills {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 9px;
+}
+
+.rs-skills {
+  margin-top: 0;
+}
+
+/* A live miniature: the same page, scaled down. */
+.rs-thumb {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.rs-thumb > div {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+/* ── Narrow windows and phones: the toolbar keeps only what matters ──────── */
+@container pv (max-width: 700px) {
+  .pv-extra {
+    display: none;
+  }
+}
+
+@container pv (max-width: 560px) {
+  /* No room for a sidebar: the page takes the whole window. */
+  .pv-sidebar,
+  .pv-lead {
+    display: none;
+  }
+
+  .pv-app[data-sidebar='true'] .pv-main {
+    --pv-inset: 0px;
+  }
+
+  .pv-toolbar {
+    padding-left: calc(var(--tl-reserve, 84px) + 4px);
+  }
+
+  .pv-app[data-sidebar='true'] .pv-title {
+    transform: none;
+  }
+
+  .pv-main {
+    --pv-pad: 12px;
+  }
+
+  .pv-search {
+    flex-basis: 120px;
+  }
+
+  .pv-actual {
+    display: none;
+  }
+}
+
+@container pv (max-width: 420px) {
+  .pv-title span {
+    display: none;
+  }
+
+  .pv-search {
+    flex-basis: 96px;
+    min-width: 72px;
+  }
+}
+
+/* ── Print: only the page, at its natural size ───────────────────────────── */
+.pv-print-root {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: letter;
+    margin: 0;
+  }
+
+  /* Only while Preview is open (it mounts the print root): otherwise printing is left alone. */
+  html:has(body > .pv-print-root),
+  body:has(> .pv-print-root) {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  body:has(> .pv-print-root) > *:not(.pv-print-root) {
+    display: none !important;
+  }
+
+  .pv-print-root {
+    display: block;
+  }
+
+  .pv-print-root .rs-sheet {
+    width: 8.5in;
+    min-height: 0;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
