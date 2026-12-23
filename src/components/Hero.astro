@@ -1,7 +1,18 @@
 ---
+/**
+ * (00) Hero. The tagline as a full-width poster over a live "liquidity
+ * surface" (scripts/liquid.ts), framed by spec-sheet furniture.
+ *
+ * Every poster line is fitted to the gutters by the script below, which also
+ * drives the kinetic letters: glyphs near the pointer swell on the width and
+ * weight axes while the rest of their line squeezes, so the line keeps its
+ * measure. BREAK mode flips the emphasis in CSS: the first sentence is struck
+ * by the red pen and "BREAK IT." becomes the loud line.
+ */
+import Annotate from './Annotate.astro';
 import Icon from './Icon.astro';
-import ChainIcon from './ChainIcon.astro';
-import { links, clean, isPlaceholder } from '@/data/site';
+import { site, links, clean, isPlaceholder } from '@/data/site';
+import { experience } from '@/data/experience';
 
 const socials = [
   { label: 'GitHub', href: links.github, icon: 'github' as const },
@@ -10,891 +21,1181 @@ const socials = [
   { label: 'Telegram', href: links.telegram, icon: 'telegram' as const },
 ];
 
-const readout = [
-  { k: 'role', v: 'Full-Stack Web3 Engineer' },
-  { k: 'at', v: 'DeFa by InvoiceMate' },
-  { k: 'chains', v: 'EVM · Starknet · Stellar · XRPL · Solana' },
-  { k: 'writes', v: 'Solidity · Cairo · Rust · TypeScript' },
-  { k: 'builds', v: 'Lending pools · Liquidity · Treasury' },
-  { k: 'domain', v: 'DeFi · PayFi · RWA' },
-  { k: 'security', v: 'Protocol audits · ChainSec' },
+const employer = experience[0]?.company ?? 'DeFa by InvoiceMate';
+
+/** Ecosystems and focus areas for the band under the headline. */
+const band = [
+  'Ethereum / EVM',
+  'Starknet · Cairo',
+  'Stellar',
+  'XRPL',
+  'Solana',
+  'Solidity Smart Contracts',
+  'DeFi & PayFi Liquidity',
+  'Protocol Security Audits',
+  'ChainSec AI Audits',
+  'RWA & Treasury Systems',
 ];
 
-const interactiveChains = [
-  { id: 'evm', label: 'EVM', vm: 'Solidity · Foundry', color: '#38d9ff' },
-  { id: 'starknet', label: 'Starknet', vm: 'Cairo · ZK Rollup', color: '#a78bfa' },
-  { id: 'stellar', label: 'Stellar', vm: 'Soroban · PayFi Rails', color: '#2dffc4' },
-  { id: 'xrpl', label: 'XRPL', vm: 'Institutional Settlement', color: '#60a5fa' },
-  { id: 'solana', label: 'Solana', vm: 'Rust · High-Throughput', color: '#c084fc' },
-] as const;
+/** One span per glyph; spaces become no-break spaces so they keep their width. */
+const glyphs = (text: string) => Array.from(text).map((ch) => (ch === ' ' ? '\u00a0' : ch));
 
-const marqueeItems = [
-  { label: 'Ethereum / EVM', icon: 'evm' as const, accent: '#38d9ff' },
-  { label: 'Starknet · Cairo', icon: 'starknet' as const, accent: '#a78bfa' },
-  { label: 'Stellar', icon: 'stellar' as const, accent: '#2dffc4' },
-  { label: 'XRPL', icon: 'xrpl' as const, accent: '#60a5fa' },
-  { label: 'Solana', icon: 'solana' as const, accent: '#c084fc' },
-  { label: 'Solidity Smart Contracts', icon: 'solidity' as const, accent: '#2dffc4' },
-  { label: 'DeFi & PayFi Liquidity', icon: 'liquidity' as const, accent: '#38d9ff' },
-  { label: 'Protocol Security Audits', icon: 'shield' as const, accent: '#f97316' },
-  { label: 'ChainSec AI Audits', icon: 'terminal' as const, accent: '#2dffc4' },
-  { label: 'RWA & Treasury Systems', icon: 'vault' as const, accent: '#a78bfa' },
-];
-
+const strike = '--ann-w:clamp(3px, 0.55vw, 9px); --ann-size:clamp(28px, 3.6vw, 64px)';
 const dev = import.meta.env.DEV;
+const year = new Date().getFullYear();
 ---
 
-<section class="hero" aria-labelledby="hero-title">
-  <div class="container">
-    <div class="hero-grid">
-      <div class="hero-left">
-        <div class="eyebrow-row hero-anim" style="--hd:0">
-          <p class="eyebrow mono">
-            <span class="live" aria-hidden="true"></span>
-            <span>Full-Stack Web3 Engineer · DeFa by InvoiceMate</span>
-          </p>
-        </div>
+<section class="hero" aria-labelledby="hero-title" data-hero>
+  <div class="hero__bg" data-hero-bg aria-hidden="true">
+    <canvas class="hero__gl" data-hero-gl></canvas>
+  </div>
 
-        <h1 id="hero-title" class="hero-anim" style="--hd:1">
-          <span class="name mono">
-            <span class="prompt" aria-hidden="true">0x</span>Usman Anwar
+  <div class="hero__stage wrap">
+    <dl class="hero__spec label" data-hero-spec>
+      <div data-hero-fade>
+        <dt>Role</dt>
+        <dd>{site.role}</dd>
+      </div>
+      <div data-hero-fade>
+        <dt>At</dt>
+        <dd>{employer}</dd>
+      </div>
+      <div data-hero-fade>
+        <dt>Based</dt>
+        <dd>
+          <span>{site.location}</span>
+          <span class="hero__clock"><time data-hero-clock>--:--:--</time> PKT · UTC+5</span>
+        </dd>
+      </div>
+      <div data-hero-fade>
+        <dt>Status</dt>
+        <dd>
+          <span class="blip" aria-hidden="true"></span>
+          <span data-only="build">Shipping</span>
+          <span data-only="break">Auditing</span>
+        </dd>
+      </div>
+    </dl>
+
+    <h1 id="hero-title" class="hero__h" data-hero-h>
+      <span class="sr-only">
+        {site.name}. Building liquidity infrastructure for real-world finance. Then trying to break it.
+      </span>
+
+      <span class="hero__poster" aria-hidden="true" data-hero-poster>
+        <span class="hero__name label" data-hero-fade>
+          <span class="hero__idx">(00)</span>
+          <span class="hero__who">{site.name}</span>
+          <span class="hero__hair" data-hero-hair></span>
+          <span class="hero__note">Portfolio ©{year}</span>
+        </span>
+
+        <span class="hero__row hero__row--a">
+          <span class="hero__seg hero__seg--1"><Annotate kind="strike" style={strike}>{glyphs('BUILDING').map((ch) => <span class="hero__c">{ch}</span>)}</Annotate></span>
+          <span class="hero__seg hero__seg--2"><Annotate kind="strike" delay={90} style={strike}>{glyphs('LIQUIDITY').map((ch) => <span class="hero__c">{ch}</span>)}</Annotate></span>
+        </span>
+        <span class="hero__row hero__row--b">
+          <span class="hero__seg hero__seg--3"><Annotate kind="strike" note="says who?" rot={-5} delay={180} class="hero-ann--claim" style={strike}>{glyphs('INFRASTRUCTURE.').map((ch) => <span class="hero__c">{ch}</span>)}</Annotate></span>
+        </span>
+
+        <span class="hero__mid label" data-hero-fade>
+          <span class="hero__elbow"></span>
+          <span class="hero__for">
+            for <Annotate kind="circle" note="define 'real'" pos="right" rot={-3} delay={320}>real-world finance</Annotate>
           </span>
-          <span class="headline">
-            Building liquidity infrastructure for real-world finance.{' '}
-            <span class="dim">Then trying to break it.</span>
-          </span>
-        </h1>
+          <span class="hero__hair" data-hero-hair></span>
+          <span class="hero__note hero__note--mid" data-only="build">PayFi · DeFi · RWA</span>
+        </span>
 
-        <p class="lede hero-anim" style="--hd:2">
-          I ship smart contracts, lending pools and treasury systems across EVM, Starknet, Stellar, XRPL and Solana,
-          and the backends and interfaces that put them in front of real businesses. Then I audit them, line by line,
-          for the ways they fail, before they ship.
-        </p>
+        <span class="hero__row hero__row--c">
+          <span class="hero__seg hero__seg--4">{glyphs('THEN TRYING TO').map((ch) => <span class="hero__c">{ch}</span>)}</span>
+          <span class="hero__seg hero__seg--5"><Annotate kind="underline" note="finally, the fun part" rot={-3} delay={460} class="hero-ann--fun" style={strike}>{glyphs('BREAK IT.').map((ch) => <span class="hero__c">{ch}</span>)}</Annotate></span>
+        </span>
+      </span>
+    </h1>
 
-        <div class="cta hero-anim" style="--hd:3">
-          <a href="#contact" class="btn btn-primary" data-magnetic>
+    <div class="hero__foot" data-hero-foot>
+      <ul class="hero__cta">
+        <li data-hero-fade>
+          <a href="#contact" class="btn btn--solid" data-magnetic>
             Get in touch <Icon name="arrow-right" />
           </a>
-          <a href="#work" class="btn btn-ghost" data-magnetic>
-            <ChainIcon name="cube" size={16} />
-            Selected work
+        </li>
+        <li data-hero-fade>
+          <a href="#work" class="btn" data-magnetic>Selected work</a>
+        </li>
+        <li data-hero-fade>
+          <a href="https://mac.usmananwar.me" target="_blank" rel="noopener noreferrer" class="btn" data-magnetic>
+            Explore my Mac <Icon name="arrow-up-right" />
           </a>
-          <a
-            href="https://mac.usmananwar.me"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn btn-ghost"
-            data-magnetic
-          >
-            <ChainIcon name="terminal" size={16} />
-            Explore my Mac ↗
-          </a>
-        </div>
+        </li>
+      </ul>
 
-        <div class="social-bar hero-anim" style="--hd:4">
-          <ul class="socials" aria-label="Profiles">
-            {
-              socials.map((s) => (
-                <li>
-                  <a
-                    href={clean(s.href)}
-                    target="_blank"
-                    rel="me noopener noreferrer"
-                    aria-label={s.label}
-                    class:list={['social-btn', { placeholder: dev && isPlaceholder(s.href) }]}
-                  >
-                    <Icon name={s.icon} size={17} />
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
-          <span class="hash-chip mono" aria-hidden="true" data-live-hash>tx: 0x7f3a...e91c</span>
-        </div>
-      </div>
+      <div class="hero__aside">
+        <button type="button" class="hero__flip label" data-mode-toggle data-hero-fade>
+          <kbd class="hero__key" aria-hidden="true">B</kbd>
+          <span data-only="build">Break it</span>
+          <span data-only="break">Build it</span>
+        </button>
 
-      <!-- Interactive 3D Web3 Protocol & Node Console -->
-      <aside class="console glass-card beam-card spotlight hero-anim" data-tilt="4" style="--hd:2" aria-label="At a glance">
-        <div class="console-top mono">
-          <div class="win-dots" aria-hidden="true">
-            <span></span><span></span><span></span>
-          </div>
-          <span class="node-id">usman.anwar.eth</span>
-          <span class="status"><span class="live" aria-hidden="true"></span>shipping</span>
-        </div>
-
-        <!-- 3D Rotating Cryptographic Octahedron & Multi-Chain Topology Visualizer -->
-        <div class="stage" data-chain-stage>
-          <canvas class="crystal-canvas" data-crystal-canvas aria-hidden="true"></canvas>
-          <div class="stage-overlay mono">
-            <span class="stage-badge" data-chain-badge>EVM · Solidity · Foundry</span>
-            <span class="stage-hint">interactive node</span>
-          </div>
-          <div class="chain-switcher" role="tablist" aria-label="Active ecosystems">
-            {
-              interactiveChains.map((c, idx) => (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={idx === 0 ? 'true' : 'false'}
-                  class:list={['chain-btn mono', { active: idx === 0 }]}
-                  style={`--c-accent:${c.color}`}
-                  data-chain-select={c.id}
-                  data-chain-vm={`${c.label} · ${c.vm}`}
-                  data-chain-color={c.color}
-                >
-                  <ChainIcon name={c.id} size={13} />
-                  <span>{c.label}</span>
-                </button>
-              ))
-            }
-          </div>
-        </div>
-
-        <dl class="readout-list">
+        <ul class="hero__socials" aria-label="Profiles" data-hero-fade>
           {
-            readout.map((r) => (
-              <div class="row">
-                <dt class="mono">{r.k}</dt>
-                <dd>{r.v}</dd>
-              </div>
+            socials.map((s) => (
+              <li>
+                <a
+                  href={clean(s.href)}
+                  target="_blank"
+                  rel="me noopener noreferrer"
+                  aria-label={s.label}
+                  class:list={['hero__social', { placeholder: dev && isPlaceholder(s.href) }]}
+                >
+                  <Icon name={s.icon} size={16} />
+                </a>
+              </li>
             ))
           }
-        </dl>
+        </ul>
 
-        <div class="console-foot mono">
-          <span>BS Computer Science</span>
-          <span class="edu-pill">FAST-NUCES</span>
-        </div>
-      </aside>
+        <a href="#about" class="hero__scroll label" data-hero-fade>
+          <span>Scroll</span>
+          <span class="hero__scroll-line" aria-hidden="true"></span>
+        </a>
+      </div>
     </div>
   </div>
 
-  <!-- Continuous Multi-Chain & Web3 Primitives Ticker -->
-  <div class="marquee-wrap" aria-label="Web3 ecosystems and focus areas">
-    <div class="marquee-track">
+  <div class="hero__band" data-marquee data-speed="80" data-hero-fade>
+    <ul class="hero__track" aria-label="Ecosystems and focus areas">
       {
-        marqueeItems.map((item) => (
-          <div class="m-chip" style={`--m-accent:${item.accent}`}>
-            <span class="m-icon">
-              <ChainIcon name={item.icon} size={16} />
-            </span>
-            <span class="mono">{item.label}</span>
-          </div>
+        band.map((label, i) => (
+          <li class="hero__item">
+            <span class:list={[{ out: i % 2 === 1 }]}>{label}</span>
+            <i class="hero__sep" aria-hidden="true" />
+          </li>
         ))
       }
-      {
-        marqueeItems.map((item) => (
-          <div class="m-chip m-dup" aria-hidden="true" style={`--m-accent:${item.accent}`}>
-            <span class="m-icon">
-              <ChainIcon name={item.icon} size={16} />
-            </span>
-            <span class="mono">{item.label}</span>
-          </div>
-        ))
-      }
-    </div>
+    </ul>
   </div>
 </section>
 
 <style>
   .hero {
-    padding-top: clamp(44px, 7vw, 84px);
-    padding-bottom: clamp(32px, 5vw, 56px);
     position: relative;
-  }
-
-  .hero-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.92fr);
-    gap: clamp(36px, 5vw, 72px);
-    align-items: center;
-  }
-  .hero-left {
-    min-width: 0;
-  }
-  .hero-anim {
-    animation: hero-enter 0.65s var(--ease) both;
-    animation-delay: calc(var(--hd, 0) * 70ms);
-  }
-  @keyframes hero-enter {
-    from {
-      opacity: 0;
-      transform: translateY(14px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  .eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    max-width: 100%;
-    font-size: 12px;
-    line-height: 1.4;
-    letter-spacing: 0.02em;
-    color: var(--fg);
-    padding: 7px 14px 7px 12px;
-    border: 1px solid rgb(var(--accent-rgb) / 0.3);
-    border-radius: 999px;
-    background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.1), rgb(var(--violet-rgb) / 0.08));
-    backdrop-filter: blur(12px);
-    box-shadow: 0 0 28px -10px rgb(var(--accent-rgb) / 0.5);
-    margin-bottom: 26px;
-  }
-
-  h1 {
-    font-weight: inherit;
-  }
-
-  .name {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--accent-text);
-    letter-spacing: 0.03em;
-    margin-bottom: 14px;
-  }
-  .name .prompt {
-    color: var(--violet-soft);
-    opacity: 0.9;
-  }
-
-  .headline {
-    display: block;
-    font-size: clamp(36px, 5.4vw, 68px);
-    line-height: 1.03;
-    max-width: 15.5ch;
-    letter-spacing: -0.045em;
-    font-weight: 620;
-    text-wrap: balance;
-    background: linear-gradient(125deg, var(--heading-from) 10%, var(--heading-mid) 52%, var(--heading-to) 95%);
-    background-size: 200% 200%;
-    animation: gradient-shift 9s ease infinite;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  .headline .dim {
-    display: block;
-    margin-top: 6px;
-    background: linear-gradient(95deg, var(--accent), var(--cyan) 48%, var(--violet-soft));
-    background-size: 200% 200%;
-    animation: gradient-shift 7s ease infinite;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  .lede {
-    margin-top: 26px;
-    max-width: 55ch;
-    font-size: clamp(16px, 1.55vw, 17.5px);
-    line-height: 1.7;
-    color: var(--fg-muted);
-  }
-
-  .cta {
+    isolation: isolate;
     display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 34px;
-  }
-
-  .social-bar {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 16px;
-    margin-top: 28px;
-  }
-
-  .socials {
-    display: flex;
-    gap: 8px;
-  }
-
-  .social-btn {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 11px;
-    border: 1px solid var(--line);
-    background: rgb(var(--tint) / 0.03);
-    backdrop-filter: blur(8px);
-    color: var(--fg-muted);
-    transition:
-      color 0.25s var(--ease),
-      border-color 0.25s var(--ease),
-      background 0.25s var(--ease),
-      transform 0.28s var(--spring),
-      box-shadow 0.25s var(--ease);
-  }
-  .social-btn:hover {
-    color: var(--accent-text);
-    border-color: rgb(var(--accent-rgb) / 0.45);
-    background: rgb(var(--accent-rgb) / 0.1);
-    transform: translateY(-3px);
-    box-shadow: 0 8px 24px -8px rgb(var(--accent-rgb) / 0.55);
-  }
-
-  .hash-chip {
-    font-size: 11.5px;
-    color: var(--fg-subtle);
-    padding: 6px 12px;
-    border-radius: 8px;
-    border: 1px dashed var(--line);
-    background: rgb(var(--tint) / 0.02);
-    letter-spacing: 0.03em;
-  }
-
-  /* ---------- Web3 Node Console Card ---------- */
-  .console {
-    border-radius: 20px;
+    flex-direction: column;
+    min-height: max(100vh, 640px);
+    min-height: max(100svh, 640px);
     overflow: hidden;
+    overflow: clip;
   }
 
-  .console-top,
-  .console-foot {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px 18px;
-    font-size: 11.5px;
-    color: var(--fg-subtle);
-  }
-  .console-top {
-    border-bottom: 1px solid var(--line);
-    background: rgb(var(--tint) / 0.02);
-  }
-  .console-foot {
-    border-top: 1px solid var(--line);
-    background: rgb(var(--tint) / 0.02);
-  }
+  /* ---------- Backdrop ---------- */
 
-  .win-dots {
-    display: flex;
-    gap: 6px;
-  }
-  .win-dots span {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--line-strong);
-  }
-  .win-dots span:nth-child(1) {
-    background: rgb(255 95 86 / 0.75);
-  }
-  .win-dots span:nth-child(2) {
-    background: rgb(255 189 46 / 0.75);
-  }
-  .win-dots span:nth-child(3) {
-    background: rgb(var(--accent-rgb) / 0.85);
-  }
-
-  .node-id {
-    color: var(--fg-muted);
-    letter-spacing: 0.02em;
-  }
-
-  .status {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--accent-text);
-  }
-  .status .live {
-    width: 6px;
-    height: 6px;
-  }
-
-  /* 3D Interactive Stage inside Console */
-  .stage {
-    position: relative;
-    z-index: 1;
-    height: 210px;
-    border-bottom: 1px solid var(--line);
-    background:
-      radial-gradient(circle at 50% 45%, rgb(var(--accent-rgb) / 0.14), transparent 62%),
-      radial-gradient(circle at 20% 20%, rgb(var(--violet-rgb) / 0.14), transparent 55%);
-    overflow: hidden;
-  }
-  .crystal-canvas {
+  .hero__bg {
     position: absolute;
     inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .hero__gl {
     width: 100%;
     height: 100%;
-    cursor: grab;
-  }
-  .crystal-canvas:active {
-    cursor: grabbing;
   }
 
-  .stage-overlay {
-    position: absolute;
-    top: 12px;
-    left: 14px;
-    right: 14px;
+  /* ---------- Stage ---------- */
+
+  .hero__stage {
+    flex: 1 0 auto;
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
+    padding-top: calc(var(--header-h) + clamp(6px, 1.2vh, 18px));
+    padding-bottom: clamp(14px, 2.2vh, 26px);
+  }
+
+  /* Spec strip under the header. */
+  .hero__spec {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 10px clamp(12px, 1.6vw, 28px);
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .hero__spec > div {
+    grid-column: span 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 3px 12px;
+    min-width: 0;
+  }
+  .hero__spec dt {
+    color: var(--faint);
+  }
+  .hero__spec dd {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    pointer-events: none;
-    font-size: 11px;
+    gap: 3px 9px;
   }
-  .stage-badge {
-    padding: 4px 9px;
-    border-radius: 999px;
-    border: 1px solid rgb(var(--accent-rgb) / 0.3);
-    background: rgb(4 6 13 / 0.65);
-    color: var(--accent-text);
-    backdrop-filter: blur(8px);
+  .hero__clock {
+    color: var(--dim);
+    white-space: nowrap;
   }
-  :root[data-theme='light'] .stage-badge {
-    background: rgb(255 255 255 / 0.85);
+  .hero__clock time {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
   }
-  .stage-hint {
-    color: var(--fg-subtle);
-    font-size: 10.5px;
-    letter-spacing: 0.04em;
+
+  /* ---------- Poster ---------- */
+
+  .hero__h {
+    margin-top: auto;
+    padding-top: clamp(18px, 3.6vh, 48px);
+  }
+
+  .hero__poster {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    font-family: var(--font-display);
     text-transform: uppercase;
   }
 
-  .chain-switcher {
-    position: absolute;
-    bottom: 10px;
-    left: 10px;
-    right: 10px;
+  .hero__name,
+  .hero__mid {
+    align-self: stretch;
     display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .chain-btn {
-    display: inline-flex;
     align-items: center;
-    gap: 5px;
-    height: 26px;
-    padding: 0 9px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: rgb(4 6 13 / 0.65);
-    backdrop-filter: blur(8px);
-    color: var(--fg-muted);
-    font-size: 11px;
-    cursor: pointer;
-    transition:
-      border-color 0.25s var(--ease),
-      color 0.25s var(--ease),
-      background 0.25s var(--ease),
-      transform 0.25s var(--spring),
-      box-shadow 0.25s var(--ease);
-  }
-  :root[data-theme='light'] .chain-btn {
-    background: rgb(255 255 255 / 0.86);
-  }
-  .chain-btn:hover,
-  .chain-btn.active {
-    color: var(--c-accent);
-    border-color: color-mix(in srgb, var(--c-accent) 60%, transparent);
-    background: color-mix(in srgb, var(--c-accent) 14%, rgb(4 6 13 / 0.72));
-    box-shadow: 0 0 18px -6px var(--c-accent);
-    transform: translateY(-1px);
-  }
-  :root[data-theme='light'] .chain-btn:hover,
-  :root[data-theme='light'] .chain-btn.active {
-    color: var(--fg);
-    background: color-mix(in srgb, var(--c-accent) 16%, #ffffff);
-  }
-
-  .readout-list {
-    position: relative;
-    z-index: 1;
-    margin: 0;
-    padding: 6px 0;
-  }
-  .row {
-    display: grid;
-    grid-template-columns: 82px 1fr;
-    gap: 12px;
-    padding: 8px 18px;
-    font-size: 13.5px;
-    transition: background 0.2s var(--ease);
-  }
-  .row:hover {
-    background: rgb(var(--accent-rgb) / 0.05);
-  }
-  dt {
-    font-size: 11.5px;
-    color: var(--accent-text);
-    opacity: 0.85;
-    padding-top: 2px;
-  }
-  dd {
-    margin: 0;
-    color: var(--fg);
-    letter-spacing: -0.01em;
-  }
-
-  .edu-pill {
-    padding: 2px 8px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    color: var(--fg-muted);
-  }
-
-  /* ---------- Multi-Chain Ecosystem Marquee ---------- */
-  .marquee-wrap {
-    margin-top: clamp(52px, 7vw, 84px);
-    padding-block: 18px;
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    background: linear-gradient(90deg, transparent, rgb(var(--accent-rgb) / 0.035) 50%, transparent);
-    overflow: hidden;
-    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
-  }
-
-  .marquee-track {
-    display: flex;
     gap: 14px;
+    color: var(--dim);
+  }
+  .hero__name {
+    padding-bottom: clamp(8px, 1.3vh, 16px);
+  }
+  .hero__mid {
+    padding-block: clamp(7px, 1.1vh, 13px);
+  }
+  .hero__idx {
+    color: var(--accent);
+  }
+  .hero__who,
+  .hero__for {
+    color: var(--fg);
+    white-space: nowrap;
+  }
+  .hero__note {
+    color: var(--faint);
+    white-space: nowrap;
+  }
+  .hero__hair {
+    flex: 1;
+    height: 1px;
+    background: var(--line-strong);
+    transform-origin: 0 50%;
+  }
+  .hero__elbow {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    margin-top: -5px;
+    border-left: 1px solid var(--accent);
+    border-bottom: 1px solid var(--accent);
+  }
+
+  /*
+   * A row is one fitted poster line on wide screens. The vw sizes are only a
+   * safe first guess; the script replaces them with an exact fit.
+   * column-gap must stay in step with GAP_EM in the script.
+   */
+  .hero__row {
+    display: flex;
+    align-items: baseline;
+    column-gap: 0.2em;
     width: max-content;
-    animation: marquee-scroll 34s linear infinite;
+    font-size: 11.4vw;
   }
-  .marquee-wrap:hover .marquee-track {
-    animation-play-state: paused;
+  .hero__row--b {
+    font-size: 12.2vw;
   }
-
-  @keyframes marquee-scroll {
-    from {
-      transform: translateX(0);
-    }
-    to {
-      transform: translateX(-50%);
-    }
+  .hero__row--c {
+    font-size: 8.5vw;
   }
 
-  .m-chip {
+  .hero__seg {
+    display: block;
+    flex: none;
+    width: max-content;
+    line-height: 0.8;
+    white-space: nowrap;
+    font-stretch: 68%;
+    font-weight: 780;
+    color: var(--fg);
+  }
+
+  .hero__c {
+    display: inline-block;
+    font-variation-settings:
+      'wdth' var(--hero-wdth, 68),
+      'wght' 780;
+  }
+
+  /* BUILD: the second sentence is hollow. */
+  .hero__seg--4,
+  .hero__seg--5 {
+    color: transparent;
+    -webkit-text-stroke: clamp(1.25px, 0.14vw, 2.25px) var(--fg);
+    paint-order: stroke fill;
+  }
+  @supports not (-webkit-text-stroke: 1px black) {
+    .hero__seg--4,
+    .hero__seg--5 {
+      color: var(--dim);
+    }
+  }
+  /* BREAK: the emphasis flips. The pen strikes sentence one (see Annotate). */
+  :global(:root[data-mode='break']) .hero__seg--4 {
+    color: var(--fg);
+    -webkit-text-stroke-width: 0;
+  }
+  :global(:root[data-mode='break']) .hero__seg--5 {
+    color: var(--accent);
+    -webkit-text-stroke-width: 0;
+  }
+
+  /* Pen remarks sit on the poster itself rather than beside it. */
+  .hero :global(.hero-ann--claim .ann__note) {
+    left: auto;
+    right: 1.5%;
+    bottom: 72%;
+    translate: none;
+  }
+  .hero :global(.hero-ann--fun .ann__note) {
+    left: auto;
+    right: 0;
+    bottom: 97%;
+    translate: none;
+    font-size: clamp(22px, 2.5vw, 42px);
+  }
+
+  /* ---------- Intro states (only when the script will lift them) ---------- */
+
+  :global(html.js) .hero:not(.is-settled) .hero__seg {
+    clip-path: inset(-0.5em -0.6em -0.1em -0.6em);
+  }
+  :global(html.js) .hero:not(.is-in) .hero__c {
+    transform: translateY(112%);
+  }
+  :global(html.js) .hero:not(.is-in) [data-hero-fade] {
+    opacity: 0;
+  }
+
+  /* ---------- Foot ---------- */
+
+  .hero__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 32px;
+    padding-top: clamp(14px, 2.4vh, 30px);
+  }
+
+  .hero__cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .hero__aside {
+    display: flex;
+    align-items: center;
+    gap: clamp(16px, 2vw, 32px);
+  }
+
+  .hero__flip {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
-    padding: 8px 15px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: var(--card-bg);
-    backdrop-filter: blur(10px);
-    font-size: 12.5px;
-    color: var(--fg-muted);
-    white-space: nowrap;
-    transition:
-      border-color 0.25s var(--ease),
-      color 0.25s var(--ease),
-      transform 0.25s var(--spring),
-      box-shadow 0.25s var(--ease);
+    gap: 10px;
+    color: var(--dim);
+    transition: color 0.3s var(--ease);
   }
-  .m-chip:hover {
-    color: var(--fg);
-    border-color: color-mix(in srgb, var(--m-accent) 55%, transparent);
-    box-shadow: 0 0 22px -8px var(--m-accent);
-    transform: translateY(-2px);
-  }
-  .m-icon {
+  .hero__key {
     display: grid;
     place-items: center;
-    color: var(--m-accent);
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--line-strong);
+    font: inherit;
+    color: var(--fg);
+    transition:
+      background 0.3s var(--ease),
+      color 0.3s var(--ease),
+      border-color 0.3s var(--ease);
   }
 
-  @media (max-width: 980px) {
-    .hero-grid {
-      grid-template-columns: minmax(0, 1fr);
+  .hero__socials {
+    display: flex;
+  }
+  .hero__social {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-left: -1px;
+    border: 1px solid var(--line);
+    color: var(--dim);
+    transition:
+      background 0.35s var(--ease),
+      color 0.35s var(--ease),
+      border-color 0.35s var(--ease);
+  }
+  .hero__social:focus-visible {
+    position: relative;
+    color: var(--fg);
+  }
+  .hero__social.placeholder {
+    outline: 1px dashed var(--sev-med);
+    outline-offset: -4px;
+  }
+
+  .hero__scroll {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--dim);
+    transition: color 0.3s var(--ease);
+  }
+  .hero__scroll-line {
+    position: relative;
+    width: 1px;
+    height: 44px;
+    overflow: hidden;
+    background: var(--line);
+  }
+  .hero__scroll-line::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    transform: translateY(-101%);
+    animation: hero-scroll 2.4s var(--ease-inout) infinite;
+  }
+  @keyframes hero-scroll {
+    0% {
+      transform: translateY(-101%);
     }
-    .console {
-      width: 100%;
-      max-width: 560px;
-      min-width: 0;
+    55% {
+      transform: translateY(0);
+    }
+    100% {
+      transform: translateY(101%);
     }
   }
-  @media (max-width: 520px) {
-    .eyebrow {
-      font-size: 11px;
-      border-radius: 14px;
+
+  @media (hover: hover) {
+    .hero__flip:hover,
+    .hero__scroll:hover {
+      color: var(--fg);
     }
-    .row {
-      grid-template-columns: 70px minmax(0, 1fr);
-      padding-inline: 14px;
-      font-size: 13px;
+    .hero__flip:hover .hero__key {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
     }
-    .stage-hint {
+    .hero__social:hover {
+      position: relative;
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+    }
+  }
+  @media (hover: none) {
+    .hero__key {
       display: none;
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .hero-anim {
-      animation: none;
-      opacity: 1;
-      transform: none;
+  /* ---------- Band ---------- */
+
+  .hero__band {
+    padding-block: clamp(9px, 1vw, 15px);
+    border-block: 1px solid var(--line-strong);
+    background: var(--bg);
+    font-family: var(--font-display);
+    font-stretch: 62%;
+    font-weight: 800;
+    font-size: clamp(2.3rem, 5vw, 5.4rem);
+    line-height: 0.92;
+    text-transform: uppercase;
+  }
+  .hero__item {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+  }
+  .hero__sep {
+    display: block;
+    flex: none;
+    width: 0.17em;
+    height: 0.17em;
+    margin-inline: 0.4em;
+    background: var(--accent);
+  }
+
+  /* ---------- Responsive ---------- */
+
+  @media (max-width: 959px) {
+    .hero__spec > div {
+      grid-column: span 6;
     }
-    .marquee-track {
-      animation: none;
-      flex-wrap: wrap;
-      width: auto;
-      justify-content: center;
-      padding-inline: var(--gutter);
+  }
+
+  /* Short, wide screens (small laptops): give the height back to the headline. */
+  @media (min-width: 720px) and (max-height: 760px) {
+    .hero__stage {
+      padding-top: calc(var(--header-h) + 2px);
+      padding-bottom: 12px;
     }
-    .m-dup {
+    .hero__h {
+      padding-top: 12px;
+    }
+    .hero__name {
+      padding-bottom: 7px;
+    }
+    .hero__mid {
+      padding-block: 6px;
+    }
+    .hero__foot {
+      padding-top: 12px;
+    }
+    .hero__cta .btn {
+      height: 46px;
+    }
+    .hero__social {
+      width: 40px;
+      height: 40px;
+    }
+    .hero__scroll-line {
+      height: 36px;
+    }
+    .hero__band {
+      padding-block: 8px;
+      font-size: clamp(2rem, 3.6vw, 3.6rem);
+    }
+  }
+
+  /*
+   * Tall or narrow screens: every segment becomes its own fitted line.
+   * Keep this query in step with STACK_QUERY in the script.
+   */
+  @media (max-width: 719px), (max-aspect-ratio: 5/6) {
+    .hero__row {
+      display: contents;
+    }
+    .hero__seg--1 {
+      font-size: 23.4vw;
+    }
+    .hero__seg--2 {
+      font-size: 22.8vw;
+    }
+    .hero__seg--3 {
+      font-size: 11.9vw;
+    }
+    .hero__seg--4 {
+      font-size: 13.3vw;
+    }
+    .hero__seg--5 {
+      font-size: 22.4vw;
+    }
+    /* Stacked, this remark would land on solid ink. Keep the underline. */
+    .hero :global(.hero-ann--fun .ann__note) {
+      display: none;
+    }
+  }
+
+  @media (max-width: 719px) {
+    .hero__foot {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .hero__cta li {
+      flex: 1 1 auto;
+    }
+    .hero__cta .btn {
+      width: 100%;
+    }
+    .hero__aside {
+      justify-content: space-between;
+    }
+  }
+
+  @media (max-width: 479px) {
+    .hero__note--mid,
+    .hero__scroll {
       display: none;
     }
   }
 </style>
 
 <script>
-  // 1. Live cycling synthetic tx hash micro-detail
-  const hashEl = document.querySelector<HTMLElement>('[data-live-hash]');
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const hex = '0123456789abcdef';
-  const randHex = (n: number) => Array.from({ length: n }, () => hex[Math.floor(Math.random() * 16)]).join('');
+  import { gsap, onReady, onMode, reduced, finePointer, lenis, DESKTOP_MOTION } from '@/scripts/motion';
+  import { initLiquid, type LiquidHandle, type LiquidPalette, type RGB } from '@/scripts/liquid';
 
-  if (hashEl && !reducedMotion) {
-    window.setInterval(() => {
-      hashEl.textContent = `tx: 0x${randHex(4)}...${randHex(4)}`;
-    }, 3400);
+  /* Variable-font sample grid: glyph advances are measured at these axis values
+     and interpolated in between, so the script can predict a line's width for
+     any combination without touching layout. */
+  const WX = [62, 70, 80, 90, 100, 112];
+  const WG = [780, 840, 900];
+  const NX = WX.length;
+  const NG = WG.length;
+
+  const REST_X = 68; // resting width axis: must match the CSS fallback
+  const WIDE_X = 88; // widest resting width used to fit short viewports
+  const MIN_X = WX[0]!;
+  const MAX_X = WX[NX - 1]!;
+  const REST_G = WG[0]!;
+  const PEAK_G = WG[NG - 1]!;
+  const AMP = 20; // how far the width axis swells under the pointer
+  const GAP_EM = 0.2; // must match .hero__row column-gap
+  const LINE = 0.8; // must match .hero__seg line-height
+  const REF = 100; // font-size used while sampling, px
+  const MIN_HERO = 640; // must match .hero min-height
+  const STACK_QUERY = '(max-width: 719px), (max-aspect-ratio: 5/6)';
+
+  interface Glyph {
+    el: HTMLElement;
+    /** Advance per 1px of font-size at every [weight][width] sample. */
+    grid: Float32Array;
+    /** Resting centre, page coordinates. */
+    cx: number;
+    cy: number;
+    /** Resting centre as a 0-1 fraction of the poster width. */
+    nx: number;
+    /** Eased influence, 0-1. */
+    v: number;
+    g: number;
+    applied: string;
   }
 
-  // 2. Interactive 3D Rotating Cryptographic Octahedron + Orbiting Chain Satellites
-  const crystalCanvas = document.querySelector<HTMLCanvasElement>('[data-crystal-canvas]');
-  const stageBadge = document.querySelector<HTMLElement>('[data-chain-badge]');
-  const chainBtns = document.querySelectorAll<HTMLButtonElement>('[data-chain-select]');
+  interface Unit {
+    el: HTMLElement;
+    glyphs: Glyph[];
+    /** Width that does not come from glyphs (gaps), in em. */
+    extra: number;
+    /** Sum of resting glyph advances, in em: the measure the line must keep. */
+    target: number;
+    index: number;
+    hot: boolean;
+  }
 
-  if (crystalCanvas) {
-    const ctx = crystalCanvas.getContext('2d');
-    if (ctx) {
-      let w = 0;
-      let h = 0;
-      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-      let activeColor = '#38d9ff';
-      let pulseBoost = 0;
+  /** Glyph advance (em) at width `x` and weight `g`, bilinear over the grid. */
+  function advance(grid: Float32Array, x: number, g: number): number {
+    let i = 0;
+    while (i < NX - 2 && x > WX[i + 1]!) i++;
+    const tx = clamp((x - WX[i]!) / (WX[i + 1]! - WX[i]!), 0, 1);
+    let j = 0;
+    while (j < NG - 2 && g > WG[j + 1]!) j++;
+    const tg = clamp((g - WG[j]!) / (WG[j + 1]! - WG[j]!), 0, 1);
+    const a = grid[j * NX + i]!;
+    const b = grid[j * NX + i + 1]!;
+    const c = grid[(j + 1) * NX + i]!;
+    const d = grid[(j + 1) * NX + i + 1]!;
+    return (a + (b - a) * tx) * (1 - tg) + (c + (d - c) * tx) * tg;
+  }
 
-      // Vertices of an iconic Web3 double-pyramid crystal + inner core
-      const outerVerts: [number, number, number][] = [
-        [0, -1.45, 0],
-        [0.98, 0, 0],
-        [0, 0, 0.98],
-        [-0.98, 0, 0],
-        [0, 0, -0.98],
-        [0, 1.45, 0],
-      ];
-      const outerEdges: [number, number][] = [
-        [0, 1], [0, 2], [0, 3], [0, 4],
-        [5, 1], [5, 2], [5, 3], [5, 4],
-        [1, 2], [2, 3], [3, 4], [4, 1],
-      ];
-      const outerFaces: [number, number, number][] = [
-        [0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1],
-        [5, 2, 1], [5, 3, 2], [5, 4, 3], [5, 1, 4],
-      ];
+  function initHero(hero: HTMLElement) {
+    const posterEl = hero.querySelector<HTMLElement>('[data-hero-poster]');
+    const headingEl = hero.querySelector<HTMLElement>('[data-hero-h]');
+    const specEl = hero.querySelector<HTMLElement>('[data-hero-spec]');
+    if (!posterEl || !headingEl || !specEl) return;
+    // Typed aliases keep the narrowing inside the nested functions below.
+    const poster: HTMLElement = posterEl;
+    const heading: HTMLElement = headingEl;
+    const spec: HTMLElement = specEl;
+    const foot = hero.querySelector<HTMLElement>('[data-hero-foot]');
+    const bg = hero.querySelector<HTMLElement>('[data-hero-bg]');
+    const canvas = hero.querySelector<HTMLCanvasElement>('[data-hero-gl]');
 
-      let rotX = 0.28;
-      let rotY = 0;
-      let velY = 0.011;
-      let drag = false;
-      let lastX = 0;
-      let raf = 0;
+    const rowEls = Array.from(poster.querySelectorAll<HTMLElement>('.hero__row'));
+    const segEls = Array.from(poster.querySelectorAll<HTMLElement>('.hero__seg'));
+    const stackMq = window.matchMedia(STACK_QUERY);
 
-      const resize = () => {
-        const rect = crystalCanvas.getBoundingClientRect();
-        w = rect.width;
-        h = rect.height;
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        crystalCanvas.width = Math.floor(w * dpr);
-        crystalCanvas.height = Math.floor(h * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    /* ------------------------------------------------------------ backdrop */
+
+    let liquid: LiquidHandle | null = null;
+    try {
+      liquid = canvas ? initLiquid(canvas, { reducedMotion: reduced }) : null;
+    } catch {
+      // No backdrop is fine: the page background stands in.
+      liquid = null;
+    }
+
+    const readRgb = (name: string, fallback: RGB): RGB => {
+      const parts = getComputedStyle(document.documentElement)
+        .getPropertyValue(name)
+        .trim()
+        .split(/[\s,]+/)
+        .map(Number);
+      const [r, g, b] = parts;
+      if (r === undefined || g === undefined || b === undefined) return fallback;
+      if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) return fallback;
+      return [r / 255, g / 255, b / 255];
+    };
+
+    let firstMode = true;
+    onMode((mode) => {
+      const palette: LiquidPalette = {
+        line: readRgb('--fg-rgb', mode === 'break' ? [0.08, 0.08, 0.06] : [0.93, 0.91, 0.86]),
+        accent: readRgb('--accent-rgb', mode === 'break' ? [0.9, 0.19, 0.1] : [0.83, 1, 0.23]),
+        lineAlpha: mode === 'break' ? 0.24 : 0.2,
+        shadeAlpha: mode === 'break' ? 0.085 : 0.07,
+        accentAlpha: 0.9,
       };
+      // Blend over the same span as the wipe so ink and paper arrive together.
+      liquid?.setPalette(palette, firstMode ? 0 : 0.9);
+      firstMode = false;
+    });
 
-      const hexToRgb = (hexStr: string) => {
-        const c = hexStr.replace('#', '');
-        const num = parseInt(c, 16);
-        return `${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}`;
+    /* -------------------------------------------------------------- glyphs */
+
+    const glyphOf = new Map<Element, Glyph>();
+    const glyphs: Glyph[] = Array.from(poster.querySelectorAll<HTMLElement>('.hero__c')).map((el) => {
+      const glyph: Glyph = {
+        el,
+        grid: new Float32Array(NX * NG),
+        cx: 0,
+        cy: 0,
+        nx: 0,
+        v: 0,
+        g: REST_G,
+        applied: '',
       };
+      glyphOf.set(el, glyph);
+      return glyph;
+    });
 
-      const project = (vx: number, vy: number, vz: number, scaleBase: number) => {
-        const cy = Math.cos(rotY);
-        const sy = Math.sin(rotY);
-        const cx = Math.cos(rotX);
-        const sx = Math.sin(rotX);
+    const makeUnits = (els: HTMLElement[], extra: (el: HTMLElement) => number): Unit[] =>
+      els.map((el, index) => ({
+        el,
+        glyphs: Array.from(el.querySelectorAll('.hero__c'))
+          .map((c) => glyphOf.get(c))
+          .filter((g): g is Glyph => !!g),
+        extra: extra(el),
+        target: 0,
+        index,
+        hot: false,
+      }));
 
-        const x1 = vx * cy - vz * sy;
-        const z1 = vx * sy + vz * cy;
-        const y2 = vy * cx - z1 * sx;
-        const z2 = vy * sx + z1 * cx;
+    const rowUnits = makeUnits(rowEls, (el) => GAP_EM * Math.max(0, el.querySelectorAll('.hero__seg').length - 1));
+    const segUnits = makeUnits(segEls, () => 0);
+    let units = rowUnits;
 
-        const fov = 3.6;
-        const p = fov / (fov + z2 * 0.55);
-        return { x: w * 0.5 + x1 * scaleBase * p, y: h * 0.44 + y2 * scaleBase * p, z: z2 };
-      };
+    let gridReady = false;
+    let baseX = REST_X;
+    let invSigma = 1 / (2 * 100 * 100);
+    let fitW = 0;
+    let fitH = 0;
+    let fitStack: boolean | null = null;
 
-      const draw = (t: number) => {
-        ctx.clearRect(0, 0, w, h);
-        const rgb = hexToRgb(activeColor);
-        const isLight = document.documentElement.dataset.theme === 'light';
-        const baseScale = Math.min(w, h) * 0.255 * (1 + pulseBoost * 0.08);
+    const resetGlyphs = () => {
+      for (const glyph of glyphs) {
+        glyph.v = 0;
+        if (glyph.applied) {
+          glyph.el.style.fontVariationSettings = '';
+          glyph.applied = '';
+        }
+      }
+      for (const u of rowUnits) u.hot = false;
+      for (const u of segUnits) u.hot = false;
+    };
 
-        if (!reducedMotion) {
-          if (!drag) {
-            rotY += velY;
-            velY += (0.011 - velY) * 0.04;
+    /** Sample every glyph's advance across the axis grid. A handful of reflows, on load and font changes only. */
+    function sampleGrid(): boolean {
+      for (const seg of segEls) seg.style.fontSize = `${REF}px`;
+      let ok = true;
+      for (let j = 0; j < NG; j++) {
+        for (let i = 0; i < NX; i++) {
+          const setting = `'wdth' ${WX[i]}, 'wght' ${WG[j]}`;
+          for (const glyph of glyphs) glyph.el.style.fontVariationSettings = setting;
+          for (const glyph of glyphs) {
+            const w = glyph.el.getBoundingClientRect().width;
+            if (!(w > 0)) ok = false;
+            glyph.grid[j * NX + i] = w / REF;
           }
-          pulseBoost *= 0.92;
         }
+      }
+      for (const glyph of glyphs) {
+        glyph.el.style.fontVariationSettings = '';
+        glyph.applied = '';
+        glyph.v = 0;
+      }
+      return ok;
+    }
 
-        // Orbital rings representing multi-chain consensus
-        const orbitRx = baseScale * 2.15;
-        const orbitRy = baseScale * 0.62;
-        ctx.save();
-        ctx.translate(w * 0.5, h * 0.44);
-        ctx.rotate(-0.18);
-        ctx.strokeStyle = `rgba(${rgb}, ${isLight ? 0.26 : 0.24})`;
-        ctx.lineWidth = 1;
-        ctx.setLineDash([4, 5]);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, orbitRx, orbitRy, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
+    const unitEm = (u: Unit, x: number) => {
+      let w = u.extra;
+      for (const glyph of u.glyphs) w += advance(glyph.grid, x, REST_G);
+      return w;
+    };
 
-        // 5 orbiting ecosystem satellite nodes
-        const satColors = ['56, 217, 255', '167, 139, 250', '45, 255, 196', '96, 165, 250', '192, 132, 252'];
-        for (let i = 0; i < 5; i++) {
-          const angle = t * 0.00075 + (i * Math.PI * 2) / 5;
-          const sx = Math.cos(angle) * orbitRx;
-          const sy = Math.sin(angle) * orbitRy;
-          const depth = (Math.sin(angle) + 1) * 0.5;
-          const r = 2.2 + depth * 2.1;
+    const posterShift = () => Number(gsap.getProperty(poster, 'y')) || 0;
 
-          ctx.fillStyle = `rgba(${satColors[i]}, ${0.35 + depth * 0.65})`;
-          ctx.beginPath();
-          ctx.arc(sx, sy, r, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = `rgba(${satColors[i]}, ${0.14 + depth * 0.14})`;
-          ctx.beginPath();
-          ctx.arc(sx, sy, r * 2.6, 0, Math.PI * 2);
-          ctx.fill();
+    /**
+     * Fit every poster line to the gutters. On wide screens whose height
+     * cannot hold the condensed setting, the resting width axis opens up
+     * instead, so lines get shorter while still spanning the full measure.
+     */
+    function fit(resample: boolean) {
+      if (!glyphs.length) return;
+      if (resample || !gridReady) {
+        gridReady = sampleGrid();
+        if (!gridReady) {
+          // Not laid out (hidden): leave the CSS fallback sizes in charge.
+          for (const seg of segEls) seg.style.fontSize = '';
+          return;
         }
-        ctx.restore();
+      } else {
+        resetGlyphs();
+      }
 
-        // Project crystal vertices
-        const pts = outerVerts.map(([vx, vy, vz]) => project(vx, vy, vz, baseScale));
+      const stack = stackMq.matches;
+      units = stack ? segUnits : rowUnits;
+      const width = poster.clientWidth;
+      if (width <= 0) return;
 
-        // Translucent glowing glass facets
-        for (const [a, b, c] of outerFaces) {
-          const pa = pts[a];
-          const pb = pts[b];
-          const pc = pts[c];
-          const avgZ = (pa.z + pb.z + pc.z) / 3;
-          const shade = Math.max(0.05, Math.min(0.26, 0.14 - avgZ * 0.08));
+      // Height left for the lines once everything else has had its share.
+      const viewH = Math.max(window.innerHeight, MIN_HERO);
+      let linesH = 0;
+      for (const u of units) linesH += u.el.getBoundingClientRect().height;
+      const slack = Math.max(0, heading.getBoundingClientRect().top - spec.getBoundingClientRect().bottom);
+      const other = hero.offsetHeight - linesH - slack;
+      const budget = stack ? viewH * 0.62 : Math.max(viewH - other, viewH * 0.34);
 
-          ctx.fillStyle = `rgba(${rgb}, ${shade + pulseBoost * 0.12})`;
-          ctx.beginPath();
-          ctx.moveTo(pa.x, pa.y);
-          ctx.lineTo(pb.x, pb.y);
-          ctx.lineTo(pc.x, pc.y);
-          ctx.closePath();
-          ctx.fill();
-        }
-
-        // Wireframe edges
-        ctx.strokeStyle = `rgba(${rgb}, ${isLight ? 0.78 : 0.85})`;
-        ctx.lineWidth = 1.25;
-        ctx.beginPath();
-        for (const [a, b] of outerEdges) {
-          ctx.moveTo(pts[a].x, pts[a].y);
-          ctx.lineTo(pts[b].x, pts[b].y);
-        }
-        ctx.stroke();
-
-        // Inner glowing zk-core
-        const innerPts = outerVerts.map(([vx, vy, vz]) => project(vx * 0.45, vy * 0.45, vz * 0.45, baseScale));
-        ctx.strokeStyle = `rgba(45, 255, 196, ${isLight ? 0.5 : 0.6})`;
-        ctx.lineWidth = 0.85;
-        ctx.beginPath();
-        for (const [a, b] of outerEdges) {
-          ctx.moveTo(innerPts[a].x, innerPts[a].y);
-          ctx.lineTo(innerPts[b].x, innerPts[b].y);
-        }
-        ctx.stroke();
-
-        // Bright vertex nodes
-        for (const pt of pts) {
-          ctx.fillStyle = `rgba(${rgb}, 0.95)`;
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, 2.3, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        if (!reducedMotion) {
-          raf = requestAnimationFrame(draw);
-        }
+      const total = (x: number) => {
+        let h = 0;
+        for (const u of units) h += (width / unitEm(u, x)) * LINE;
+        return h;
       };
 
-      resize();
-      draw(0);
+      let x = REST_X;
+      if (total(x) > budget) {
+        if (total(WIDE_X) >= budget) {
+          x = WIDE_X;
+        } else {
+          let lo = REST_X;
+          let hi = WIDE_X;
+          for (let n = 0; n < 14; n++) {
+            const mid = (lo + hi) / 2;
+            if (total(mid) > budget) lo = mid;
+            else hi = mid;
+          }
+          x = hi;
+        }
+      }
+      baseX = Math.round(x * 10) / 10;
+      // Past that, let the hero run a little below the fold before shrinking type.
+      const scale = Math.min(1, (budget * 1.2) / total(baseX));
 
-      window.addEventListener('resize', () => {
-        resize();
-        if (reducedMotion) draw(0);
-      });
+      poster.style.setProperty('--hero-wdth', String(baseX));
+      for (const el of stack ? rowEls : segEls) el.style.fontSize = '';
+      for (const u of units) {
+        const em = unitEm(u, baseX);
+        u.el.style.fontSize = `${((width / em) * scale * 0.998).toFixed(2)}px`;
+        u.target = em - u.extra;
+      }
 
-      // Drag to spin the 3D crystal!
-      crystalCanvas.addEventListener('pointerdown', (e) => {
-        drag = true;
-        lastX = e.clientX;
-        crystalCanvas.setPointerCapture(e.pointerId);
-      });
-      crystalCanvas.addEventListener('pointermove', (e) => {
-        if (!drag) return;
-        const dx = e.clientX - lastX;
-        lastX = e.clientX;
-        rotY += dx * 0.015;
-        velY = dx * 0.004;
-      });
-      crystalCanvas.addEventListener('pointerup', () => {
-        drag = false;
-      });
-      crystalCanvas.addEventListener('pointercancel', () => {
-        drag = false;
-      });
+      // Cache resting glyph centres for the pointer maths (one read pass).
+      const shift = posterShift();
+      const box = poster.getBoundingClientRect();
+      const sx = window.scrollX;
+      const sy = window.scrollY;
+      for (const u of units) {
+        const r = u.el.getBoundingClientRect();
+        const cy = r.top + r.height / 2 + sy - shift;
+        for (const glyph of u.glyphs) {
+          const b = glyph.el.getBoundingClientRect();
+          const mid = b.left + b.width / 2;
+          glyph.cx = mid + sx;
+          glyph.cy = cy;
+          glyph.nx = box.width > 0 ? (mid - box.left) / box.width : 0;
+        }
+      }
+      const sigma = clamp(width * 0.075, 56, 150);
+      invSigma = 1 / (2 * sigma * sigma);
 
-      // Ecosystem tab switcher updates crystal energy & spin impulse
-      chainBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          chainBtns.forEach((b) => {
-            b.classList.remove('active');
-            b.setAttribute('aria-selected', 'false');
-          });
-          btn.classList.add('active');
-          btn.setAttribute('aria-selected', 'true');
-          activeColor = btn.dataset.chainColor || '#38d9ff';
-          if (stageBadge) stageBadge.textContent = btn.dataset.chainVm || '';
-          velY = 0.095;
-          pulseBoost = 1;
-          if (reducedMotion) draw(0);
+      fitW = width;
+      fitH = window.innerHeight;
+      fitStack = stack;
+    }
+
+    let resizeRaf = 0;
+    const onResize = () => {
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        const stack = stackMq.matches;
+        const widthChanged = Math.abs(poster.clientWidth - fitW) > 0.5;
+        // Stacked (phones): ignore height-only changes, i.e. the URL bar.
+        const heightChanged = !stack && Math.abs(window.innerHeight - fitH) > 1;
+        if (widthChanged || heightChanged || stack !== fitStack) fit(false);
+      });
+    };
+    window.addEventListener('resize', onResize);
+    stackMq.addEventListener('change', onResize);
+    // Also catches width changes with no window resize, e.g. a scrollbar appearing.
+    new ResizeObserver(onResize).observe(poster);
+
+    const refit = () => {
+      try {
+        fit(true);
+      } catch (err) {
+        // The CSS fallback sizes are a usable poster on their own.
+        console.error('[hero] fit failed', err);
+      }
+    };
+    refit();
+    if (document.fonts) {
+      document.fonts.ready.then(refit);
+      document.fonts.addEventListener?.('loadingdone', refit);
+    }
+
+    /* ------------------------------------------------------ kinetic letters */
+
+    const pointer = { x: 0, y: 0, on: false };
+    const sweep = { p: -0.3, a: 0 };
+    let inView = true;
+    let awake = false;
+
+    /** Hold one line at its resting measure while individual glyphs swell. */
+    function solve(u: Unit) {
+      for (const glyph of u.glyphs) {
+        glyph.g = Math.round((REST_G + (PEAK_G - REST_G) * glyph.v) / 4) * 4;
+      }
+      const widthAt = (d: number) => {
+        let w = 0;
+        for (const glyph of u.glyphs) {
+          w += advance(glyph.grid, clamp(baseX + AMP * glyph.v - d, MIN_X, MAX_X), glyph.g);
+        }
+        return w;
+      };
+      // `d` is how far the whole line narrows to pay for the swell.
+      let d = 0;
+      if (widthAt(0) - u.target > 1e-4) {
+        let lo = 0;
+        let hi = AMP + baseX - MIN_X;
+        for (let n = 0; n < 12; n++) {
+          const mid = (lo + hi) / 2;
+          if (widthAt(mid) > u.target) lo = mid;
+          else hi = mid;
+        }
+        d = hi;
+      }
+      for (const glyph of u.glyphs) {
+        const x = Math.round(clamp(baseX + AMP * glyph.v - d, MIN_X, MAX_X) * 5) / 5;
+        const setting = `'wdth' ${x}, 'wght' ${glyph.g}`;
+        if (setting !== glyph.applied) {
+          glyph.el.style.fontVariationSettings = setting;
+          glyph.applied = setting;
+        }
+      }
+    }
+
+    function settle(u: Unit) {
+      for (const glyph of u.glyphs) {
+        if (glyph.applied) {
+          glyph.el.style.fontVariationSettings = '';
+          glyph.applied = '';
+        }
+      }
+    }
+
+    function tick(_time: number, deltaMs: number) {
+      const dt = Math.min(deltaMs, 50) / 1000;
+      const usePointer = pointer.on && finePointer;
+      const mx = pointer.x;
+      const my = pointer.y + (lenis ? lenis.scroll : window.scrollY) - posterShift();
+      const rise = 1 - Math.exp(-dt * 14);
+      const fall = 1 - Math.exp(-dt * 5.5);
+      let busy = false;
+
+      for (const u of units) {
+        let hot = false;
+        for (const glyph of u.glyphs) {
+          let t = 0;
+          if (usePointer) {
+            const dx = mx - glyph.cx;
+            const dy = my - glyph.cy;
+            t = Math.exp(-(dx * dx + dy * dy) * invSigma);
+          }
+          if (sweep.a > 0) {
+            const d = (glyph.nx - sweep.p + u.index * 0.035) / 0.1;
+            t = Math.max(t, Math.exp(-d * d) * sweep.a);
+          }
+          glyph.v += (t - glyph.v) * (t > glyph.v ? rise : fall);
+          if (glyph.v < 0.0015) glyph.v = 0;
+          else hot = true;
+        }
+        if (hot) {
+          solve(u);
+          busy = true;
+        } else if (u.hot) {
+          settle(u);
+        }
+        u.hot = hot;
+      }
+
+      if (!busy && !usePointer && sweep.a <= 0) sleep();
+    }
+
+    function wake() {
+      if (awake || reduced || !gridReady || !inView || document.hidden) return;
+      awake = true;
+      gsap.ticker.add(tick);
+    }
+    function sleep() {
+      if (!awake) return;
+      awake = false;
+      gsap.ticker.remove(tick);
+    }
+
+    if (finePointer && !reduced) {
+      window.addEventListener(
+        'pointermove',
+        (e) => {
+          if (e.pointerType === 'touch') return;
+          pointer.x = e.clientX;
+          pointer.y = e.clientY;
+          pointer.on = true;
+          wake();
+        },
+        { passive: true },
+      );
+      const off = () => {
+        pointer.on = false;
+      };
+      document.documentElement.addEventListener('pointerleave', off);
+      window.addEventListener('blur', off);
+    }
+
+    /* --------------------------------------------------------------- clock */
+
+    // Pakistan Standard Time is a fixed UTC+5 with no daylight saving.
+    const clock = hero.querySelector<HTMLElement>('[data-hero-clock]');
+    let clockTimer = 0;
+    const runClock = () => {
+      window.clearTimeout(clockTimer);
+      if (!clock || document.hidden || !inView) return;
+      const now = Date.now();
+      clock.textContent = new Date(now + 5 * 3_600_000).toISOString().slice(11, 19);
+      clockTimer = window.setTimeout(runClock, 1000 - (now % 1000) + 4);
+    };
+    runClock();
+
+    /* ---------------------------------------------------------- visibility */
+
+    new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      if (!entry) return;
+      inView = entry.isIntersecting;
+      if (inView) {
+        runClock();
+        wake();
+      } else {
+        sleep();
+        window.clearTimeout(clockTimer);
+      }
+    }).observe(hero);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        sleep();
+        window.clearTimeout(clockTimer);
+      } else {
+        runClock();
+        wake();
+      }
+    });
+
+    /* ------------------------------------------------------- intro + exit */
+
+    onReady(() => {
+      // Lift the CSS holding states before GSAP reads any transforms.
+      hero.classList.add('is-in');
+      // Fonts are in by now: make sure the fit used the real glyphs.
+      refit();
+
+      if (reduced) {
+        hero.classList.add('is-settled');
+        liquid?.reveal(0);
+        return;
+      }
+
+      liquid?.reveal(2.6);
+
+      const tl = gsap.timeline({ defaults: { ease: 'expo' } });
+      segEls.forEach((seg, i) => {
+        tl.fromTo(
+          seg.querySelectorAll('.hero__c'),
+          { yPercent: 112 },
+          { yPercent: 0, duration: 1.2, stagger: 0.02, clearProps: 'transform' },
+          0.04 + i * 0.1,
+        );
+      });
+      tl.fromTo(
+        hero.querySelectorAll('[data-hero-hair]'),
+        { scaleX: 0 },
+        { scaleX: 1, duration: 1.3, ease: 'inout', clearProps: 'transform' },
+        0.35,
+      )
+        .fromTo(
+          hero.querySelectorAll('[data-hero-fade]'),
+          { autoAlpha: 0, y: 16 },
+          { autoAlpha: 1, y: 0, duration: 1, stagger: 0.055, clearProps: 'opacity,visibility,transform' },
+          0.5,
+        )
+        // Masks come off once every glyph has landed, so pen notes can overhang.
+        .add(() => hero.classList.add('is-settled'), 2)
+        // One pass of the kinetic effect, so it shows without a pointer.
+        .set(sweep, { a: 0.9 }, 1.05)
+        .fromTo(
+          sweep,
+          { p: -0.3 },
+          {
+            p: 1.4,
+            duration: 1.7,
+            ease: 'power1.inOut',
+            onStart: wake,
+            onComplete: () => {
+              sweep.a = 0;
+            },
+          },
+          1.05,
+        );
+
+      // Leaving: the poster outruns the page, the surface sinks and fades.
+      gsap.matchMedia().add(DESKTOP_MOTION, () => {
+        const exit = gsap.timeline({
+          defaults: { ease: 'none' },
+          scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true, invalidateOnRefresh: true },
         });
+        exit.to(poster, { y: () => -hero.offsetHeight * 0.16 }, 0);
+        if (bg) exit.to(bg, { y: () => hero.offsetHeight * 0.14, autoAlpha: 0, ease: 'power1.in' }, 0);
+        exit.to([spec, foot].filter(Boolean), { autoAlpha: 0, duration: 0.45 }, 0);
       });
+    });
+  }
 
-      document.addEventListener('visibilitychange', () => {
-        if (reducedMotion) return;
-        if (document.hidden) cancelAnimationFrame(raf);
-        else raf = requestAnimationFrame(draw);
-      });
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  if (hero) {
+    try {
+      initHero(hero);
+    } catch (err) {
+      // Never leave the hero in its hidden pre-intro state.
+      hero.classList.add('is-in', 'is-settled');
+      console.error('[hero] init failed', err);
     }
   }
 </script>

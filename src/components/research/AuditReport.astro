@@ -1,0 +1,619 @@
+---
+/**
+ * One audit, laid out like the summary page of a findings report: a ruled
+ * sheet with a header strip, the total as a poster numeral, one square per
+ * finding, scope and method. Everything printed here comes from the `Audit`
+ * record; individual findings are deliberately anonymous squares.
+ */
+import Annotate from '@/components/Annotate.astro';
+import type { Audit, Severity } from '@/data/research';
+
+interface Props {
+  audit: Audit;
+  /** Zero-based position among the audits, and how many there are. */
+  index: number;
+  count: number;
+}
+const { audit: a, index, count } = Astro.props;
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const slug = a.target.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+const order: { key: Severity; label: string }[] = [
+  { key: 'high', label: 'High' },
+  { key: 'medium', label: 'Medium' },
+  { key: 'low', label: 'Low' },
+];
+const levels = order.map((l) => ({ ...l, count: a.severity[l.key] }));
+const total = levels.reduce((n, l) => n + l.count, 0);
+const squares = levels.flatMap((l) => Array.from({ length: l.count }, () => l.key));
+const cols = squares.length > 24 ? 12 : Math.min(8, Math.max(squares.length, 1));
+const summary = `${total} unique findings: ${levels.map((l) => `${l.count} ${l.label.toLowerCase()}`).join(', ')}`;
+
+// "Private audit · DeFa by InvoiceMate" -> the first part doubles as the stamp.
+const stamp = a.engagement.split('·')[0].trim();
+
+// Hand-drawn ring around the total. The viewBox follows the numeral's
+// proportions so the stroke stays even without non-scaling tricks.
+const digits = String(total).length;
+const ringW = Math.round(digits * 57);
+const ringPts = [
+  [14, 52],
+  [8, 22],
+  [36, 5],
+  [62, 7],
+  [90, 9],
+  [101, 36],
+  [94, 62],
+  [87, 90],
+  [54, 99],
+  [28, 92],
+  [6, 85],
+  [-1, 60],
+  [9, 38],
+  [17, 20],
+  [38, 10],
+  [58, 11],
+].map(([x, y]) => `${((x * ringW) / 100).toFixed(1)},${y}`);
+const ring = `M${ringPts[0]} C${ringPts.slice(1).join(' ')}`;
+---
+
+<article class="rep" data-report aria-labelledby={`audit-${slug}`} style={`--d:${digits}`}>
+  <span class="rule rep__top" data-reveal="line" aria-hidden="true"></span>
+
+  <header class="rep__strip label" data-reveal="fade">
+    <p class="rep__ref">
+      <span class="rep__k">Document</span>
+      Audit report / {a.target} / {a.subtitle}
+    </p>
+    <p class="rep__eng">
+      <span class="rep__k">Engagement</span>
+      {a.engagement}
+    </p>
+    <p class="rep__period">
+      <span class="rep__k">Period</span>
+      {a.period}
+    </p>
+    <p class="rep__no">
+      <span class="rep__k">No.</span>
+      {pad(index + 1)} / {pad(count)}
+    </p>
+  </header>
+
+  <div class="rep__titlerow">
+    <h3 class="rep__title h-lg" id={`audit-${slug}`} data-split="lines">
+      {a.target} <span class="out">{a.subtitle}</span>
+    </h3>
+  </div>
+
+  <div class="rep__main">
+    <div class="rep__cell rep__total" data-total>
+      <p class="rep__num">
+        <span class="rep__numwrap" data-sec-ink>
+          <span class="rep__digits" data-count={total}>{total}</span>
+          <svg
+            class="rep__ring ink"
+            viewBox={`0 0 ${ringW} 100`}
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d={ring} pathLength="1"></path>
+          </svg>
+        </span>
+      </p>
+      <p class="rep__numlabel label">
+        <Annotate kind="circle" note="de-duped how?" pos="below" rot={-3}>Unique</Annotate> findings<span
+          aria-hidden="true">&nbsp;*</span
+        >
+      </p>
+      <p class="rep__stamp" data-stamp aria-hidden="true">{stamp}</p>
+    </div>
+
+    <div class="rep__cell rep__sev">
+      <p class="rep__k label">Findings by severity</p>
+      <Annotate kind="note" note="private. so… trust me?" rot={-4} style="top:6px; right:0; --ann-max:26ch" />
+
+      {
+        squares.length > 0 && (
+          <div class="rep__grid" data-grid role="img" aria-label={summary} style={`--cols:${cols}`}>
+            {squares.map((k) => (
+              <span class={`sq sq--${k}`} data-sq={k}>
+                <i />
+              </span>
+            ))}
+          </div>
+        )
+      }
+
+      <ul class="rep__legend" aria-label="Severity breakdown. Select a level to highlight its findings.">
+        {
+          levels.map((l) => (
+            <li>
+              <button type="button" class={`lg sq--${l.key}`} data-sev-btn={l.key} aria-pressed="false">
+                <span class="lg__n" data-count={l.count} data-pad="2">
+                  {pad(l.count)}
+                </span>
+                <span class="lg__name label">
+                  <span class="lg__sw" aria-hidden="true" />
+                  {l.label}
+                </span>
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div class="rep__cell rep__scope" data-reveal>
+      <p class="rep__k label">Scope</p>
+      <p class="rep__scopetext">{a.scope}</p>
+    </div>
+
+    <div class="rep__cell rep__method" data-reveal>
+      <p class="rep__k label">Method</p>
+      <ol class="rep__steps" data-sec-ink>
+        {
+          a.method.map((m, i) => (
+            <li style={`--ink-delay:${(i * 0.14).toFixed(2)}s`}>
+              <span class="rep__stepn label">{pad(i + 1)}</span>
+              <span class="rep__step h-md">{m}</span>
+              <svg class="rep__tick ink" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M3,13 C6,15 8,18 10,21 C13,12 17,7 22,3" pathLength="1" />
+              </svg>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+
+  <p class="rep__note"><span aria-hidden="true">*&nbsp;</span>{a.note}</p>
+</article>
+
+<style>
+  .rep {
+    position: relative;
+  }
+
+  .rep__top {
+    height: 3px;
+    background: var(--fg);
+  }
+
+  .rep__k {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--faint);
+  }
+
+  /* ---------- Header strip ---------- */
+
+  .rep__strip {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: clamp(12px, 1.6vw, 28px);
+    row-gap: 16px;
+    padding-block: 14px 16px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .rep__ref {
+    grid-column: span 5;
+  }
+  .rep__eng {
+    grid-column: span 4;
+  }
+  .rep__period {
+    grid-column: span 2;
+  }
+  .rep__no {
+    grid-column: span 1;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .rep__titlerow {
+    padding-block: clamp(20px, 2.8vw, 40px);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .rep__title :global(.out) {
+    -webkit-text-stroke-width: 1px;
+  }
+
+  /* ---------- Ruled body ---------- */
+
+  .rep__main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .rep__cell {
+    position: relative;
+    padding-block: clamp(22px, 2.8vw, 44px) clamp(28px, 3.6vw, 56px);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .rep__cell:nth-child(odd) {
+    padding-right: clamp(16px, 2.6vw, 44px);
+  }
+  .rep__cell:nth-child(even) {
+    padding-left: clamp(16px, 2.6vw, 44px);
+    border-left: 1px solid var(--line-strong);
+  }
+
+  /* ---------- The number ---------- */
+
+  .rep__total {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: clamp(36px, 5vw, 76px);
+    padding-top: clamp(48px, 6vw, 96px);
+  }
+  .rep__num {
+    font-family: var(--font-display);
+    font-variation-settings:
+      'wdth' var(--wdth, 62),
+      'wght' 800;
+    font-size: clamp(calc(22rem / max(var(--d), 2)), calc(66vw / max(var(--d), 2)), calc(66rem / max(var(--d), 2)));
+    line-height: 0.78;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    padding-left: 0.1em;
+  }
+  .rep__numwrap {
+    position: relative;
+    display: inline-block;
+  }
+  .rep__digits {
+    display: inline-block;
+    min-width: calc(var(--d) * 1ch);
+  }
+  .rep__ring {
+    position: absolute;
+    left: -13%;
+    top: -10%;
+    width: 126%;
+    height: 120%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .rep__ring path {
+    stroke-width: 0.95;
+  }
+
+  .rep__numlabel {
+    color: var(--fg);
+  }
+
+  /* Engagement, as a rubber stamp. */
+  .rep__stamp {
+    position: absolute;
+    right: clamp(16px, 3vw, 52px);
+    top: clamp(22px, 3vw, 48px);
+    rotate: -8deg;
+    padding: 0.5em 0.75em 0.42em;
+    border: 2px solid var(--pen);
+    outline: 1px solid var(--pen);
+    outline-offset: 3px;
+    color: var(--pen);
+    font-family: var(--font-display);
+    font-stretch: 68%;
+    font-weight: 800;
+    font-size: clamp(1.05rem, 2vw, 1.9rem);
+    line-height: 1;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /* ---------- Pen ink local to this section (always on, even in BUILD) ---------- */
+
+  .ink path {
+    fill: none;
+    stroke: var(--pen);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+  :global(.js) [data-sec-ink] .ink path {
+    stroke-dashoffset: 1;
+    /* Hidden outright until drawn, so a round cap never leaves a stray dot. */
+    opacity: 0;
+  }
+  :global(.js) [data-sec-ink].is-inked .ink path {
+    stroke-dashoffset: 0;
+    opacity: 1;
+    transition:
+      stroke-dashoffset var(--ink-dur, 0.55s) var(--ease-inout) var(--ink-delay, 0s),
+      opacity 0.01s linear var(--ink-delay, 0s);
+  }
+  .rep__numwrap {
+    --ink-dur: 1.1s;
+    --ink-delay: 0.55s;
+  }
+
+  /* ---------- Findings grid ---------- */
+
+  .sq--high {
+    --c: var(--sev-high);
+  }
+  .sq--medium {
+    --c: var(--sev-med);
+  }
+  .sq--low {
+    --c: var(--sev-low);
+  }
+
+  .rep__grid {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: clamp(4px, 0.5vw, 8px);
+    margin-top: clamp(10px, 1.4vw, 20px);
+  }
+  .sq {
+    aspect-ratio: 1;
+    transition: opacity 0.35s var(--ease);
+  }
+  .sq i {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--c);
+  }
+  .rep[data-sev] .sq {
+    opacity: 0.13;
+  }
+  .rep[data-sev='high'] .sq--high,
+  .rep[data-sev='medium'] .sq--medium,
+  .rep[data-sev='low'] .sq--low {
+    opacity: 1;
+  }
+
+  .rep__legend {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: clamp(22px, 2.8vw, 44px);
+    border-top: 1px solid var(--line-strong);
+  }
+  .rep__legend li + li {
+    border-left: 1px solid var(--line);
+  }
+  .lg {
+    display: grid;
+    gap: clamp(10px, 1.2vw, 18px);
+    width: 100%;
+    padding: clamp(12px, 1.4vw, 20px) 0 4px;
+    text-align: left;
+    transition: opacity 0.35s var(--ease);
+  }
+  .rep__legend li + li .lg {
+    padding-left: clamp(10px, 1.4vw, 22px);
+  }
+  .lg__n {
+    font-family: var(--font-display);
+    font-stretch: 62%;
+    font-weight: 800;
+    font-size: clamp(3rem, 6.6vw, 6.6rem);
+    line-height: 0.8;
+    letter-spacing: -0.012em;
+    font-variant-numeric: tabular-nums;
+    transition: color 0.35s var(--ease);
+  }
+  .lg__name {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--dim);
+  }
+  .lg__sw {
+    width: 10px;
+    height: 10px;
+    flex: none;
+    background: var(--c);
+  }
+  .lg.is-on .lg__n,
+  .lg[aria-pressed='true'] .lg__n {
+    color: var(--c);
+  }
+  .lg[aria-pressed='true'] .lg__name {
+    color: var(--fg);
+  }
+  .rep[data-sev] .lg:not(.is-on) {
+    opacity: 0.38;
+  }
+  .lg:focus-visible {
+    outline-offset: 2px;
+  }
+
+  /* ---------- Scope / method ---------- */
+
+  .rep__scopetext {
+    max-width: 34ch;
+    font-size: clamp(1.1rem, 1.65vw, 1.6rem);
+    line-height: 1.34;
+    letter-spacing: -0.008em;
+    text-wrap: pretty;
+  }
+
+  .rep__steps li {
+    display: grid;
+    grid-template-columns: 2.6em minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+    padding-block: clamp(11px, 1.3vw, 18px);
+    border-top: 1px solid var(--line);
+  }
+  .rep__steps li:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .rep__steps li:last-child {
+    padding-bottom: 0;
+  }
+  .rep__stepn {
+    color: var(--accent);
+  }
+  .rep__step {
+    font-size: clamp(1.15rem, 1.7vw, 1.65rem);
+  }
+  .rep__tick {
+    width: clamp(22px, 2.3vw, 34px);
+    height: clamp(22px, 2.3vw, 34px);
+    overflow: visible;
+  }
+  .rep__tick path {
+    stroke-width: 2.4;
+  }
+
+  .rep__note {
+    padding-top: 14px;
+    max-width: 78ch;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--dim);
+  }
+
+  /* ---------- Narrow ---------- */
+
+  @media (max-width: 899px) {
+    .rep__main {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .rep__cell:nth-child(odd) {
+      padding-right: 0;
+    }
+    .rep__cell:nth-child(even) {
+      padding-left: 0;
+      border-left: 0;
+    }
+    .rep__ring path {
+      stroke-width: 1.5;
+    }
+  }
+
+  @media (max-width: 719px) {
+    .rep__strip {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .rep__ref,
+    .rep__eng {
+      grid-column: 1 / -1;
+    }
+    .rep__period,
+    .rep__no {
+      grid-column: auto;
+    }
+  }
+</style>
+
+<script>
+  import { gsap, ScrollTrigger, onReady, reduced, finePointer } from '@/scripts/motion';
+
+  const reports = Array.from(document.querySelectorAll<HTMLElement>('[data-report]'));
+
+  /* Legend <-> grid: hover or focus previews a severity, click pins it. */
+  reports.forEach((rep) => {
+    const btns = Array.from(rep.querySelectorAll<HTMLButtonElement>('[data-sev-btn]'));
+    const grid = rep.querySelector<HTMLElement>('[data-grid]');
+    let pinned: string | null = null;
+
+    const show = (sev: string | null) => {
+      const active = sev ?? pinned;
+      if (active) rep.dataset.sev = active;
+      else delete rep.dataset.sev;
+      btns.forEach((b) => b.classList.toggle('is-on', b.dataset.sevBtn === active));
+    };
+
+    btns.forEach((btn) => {
+      const sev = btn.dataset.sevBtn ?? '';
+      btn.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'touch') show(sev);
+      });
+      btn.addEventListener('pointerleave', () => show(null));
+      btn.addEventListener('focus', () => show(sev));
+      btn.addEventListener('blur', () => show(null));
+      btn.addEventListener('click', () => {
+        pinned = pinned === sev ? null : sev;
+        btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sevBtn === pinned)));
+        show(pinned);
+      });
+    });
+
+    grid?.addEventListener('pointerover', (e) => {
+      if (e.pointerType === 'touch') return;
+      const sq = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-sq]');
+      if (sq) show(sq.dataset.sq ?? null);
+    });
+    grid?.addEventListener('pointerleave', () => show(null));
+  });
+
+  onReady(() => {
+    /* The section's own pen strokes draw once, in either mode. */
+    document.querySelectorAll<HTMLElement>('#research [data-sec-ink]').forEach((el) => {
+      ScrollTrigger.create({
+        trigger: el,
+        start: 'top 80%',
+        once: true,
+        onEnter: () => el.classList.add('is-inked'),
+      });
+    });
+
+    if (reduced) return;
+
+    reports.forEach((rep) => {
+      /* Findings land one at a time like a rubber stamp, then the engagement stamp. */
+      const grid = rep.querySelector<HTMLElement>('[data-grid]');
+      const cells = Array.from(rep.querySelectorAll<HTMLElement>('[data-sq] > i'));
+      const stamp = rep.querySelector<HTMLElement>('[data-stamp]');
+
+      if (grid && cells.length) {
+        gsap.set(cells, { autoAlpha: 0, scale: 1.4 });
+        if (stamp) gsap.set(stamp, { autoAlpha: 0, scale: 2.1, rotation: -9 });
+
+        ScrollTrigger.create({
+          trigger: grid,
+          start: 'top 84%',
+          once: true,
+          onEnter: () => {
+            const tl = gsap.timeline();
+            tl.to(cells, { autoAlpha: 1, scale: 1, duration: 0.2, ease: 'power4.in', stagger: 0.055 });
+            if (stamp) {
+              tl.to(stamp, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.26, ease: 'power4.in' }, '>-0.02').fromTo(
+                stamp,
+                { scale: 0.94 },
+                { scale: 1, duration: 0.5, ease: 'elastic.out(1, 0.45)', immediateRender: false },
+              );
+            }
+          },
+        });
+      }
+
+      /* The total leans wider as the pointer crosses its cell. */
+      const cell = rep.querySelector<HTMLElement>('[data-total]');
+      if (cell && finePointer) {
+        const state = { w: 62 };
+        let left = 0;
+        let width = 1;
+        const to = (w: number) =>
+          gsap.to(state, {
+            w,
+            duration: 0.7,
+            ease: 'power3.out',
+            overwrite: true,
+            onUpdate: () => cell.style.setProperty('--wdth', state.w.toFixed(1)),
+          });
+        cell.addEventListener('pointerenter', () => {
+          const r = cell.getBoundingClientRect();
+          left = r.left;
+          width = r.width || 1;
+        });
+        cell.addEventListener('pointermove', (e) => {
+          to(62 + gsap.utils.clamp(0, 1, (e.clientX - left) / width) * 14);
+        });
+        cell.addEventListener('pointerleave', () => to(62));
+      }
+    });
+  });
+</script>

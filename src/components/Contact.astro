@@ -1,346 +1,872 @@
 ---
+/**
+ * (06) Contact. The closing poster: one line of type as wide as the viewport,
+ * the email as a second full-width line, then four channel rows.
+ */
 import Icon from './Icon.astro';
+import Annotate from './Annotate.astro';
 import { links, clean, handle, isPlaceholder } from '@/data/site';
 
 const email = clean(links.email);
+const at = email.indexOf('@');
+const mailUser = at > 0 ? email.slice(0, at) : email;
+const mailDomain = at > 0 ? email.slice(at) : '';
 const dev = import.meta.env.DEV;
 
-const channels: {
-  label: string;
-  href: string;
-  icon: 'github' | 'linkedin' | 'x' | 'telegram';
-  alt?: string;
-  accent: string;
-}[] = [
-  { label: 'GitHub', href: links.github, icon: 'github', alt: links.githubAlt, accent: '#2dffc4' },
-  { label: 'LinkedIn', href: links.linkedin, icon: 'linkedin', accent: '#38d9ff' },
-  { label: 'X', href: links.x, icon: 'x', accent: '#a78bfa' },
-  { label: 'Telegram', href: links.telegram, icon: 'telegram', accent: '#60a5fa' },
+const channels: { label: string; href: string; alt?: string }[] = [
+  { label: 'GitHub', href: links.github, alt: links.githubAlt },
+  { label: 'LinkedIn', href: links.linkedin },
+  { label: 'X', href: links.x },
+  { label: 'Telegram', href: links.telegram },
 ];
+
+/* Each glyph is its own box, so the pairs that need kerning get it by hand (em). */
+const KERN: Record<string, number> = { TA: -0.05, 'L’': -0.03 };
+const talk = ['Let’s', 'talk.'].map((word) => {
+  const glyphs = [...word.toUpperCase()];
+  return glyphs.map((c, i) => ({ c, k: i > 0 ? (KERN[glyphs[i - 1] + c] ?? 0) : 0 }));
+});
+const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
-<section id="contact" class="section contact" aria-labelledby="contact-title">
-  <div class="container">
-    <div class="panel glass-card beam-card spotlight" data-reveal>
-      <div class="panel-glow" aria-hidden="true"></div>
+<section id="contact" class="section ct" aria-labelledby="contact-title" data-contact>
+  <div class="wrap">
+    <p class="shead__meta label ct-meta">
+      <span class="shead__idx">(06)</span>
+      <span>Contact</span>
+      <span class="rule" data-reveal="line" aria-hidden="true"></span>
+      <span class="shead__aside">End of report</span>
+    </p>
 
-      <p class="section-index" data-scramble>
-        <span>0x06</span><span aria-hidden="true">//</span><span>Contact</span>
+    <div class="grid ct-poster">
+      <p class="lede ct-q" data-reveal>
+        Building something that has to{' '}
+        <Annotate kind="underline" note="define ‘hold up’" pos="below" rot={-3}>hold up</Annotate>?
       </p>
 
-      <h2 id="contact-title">
-        Building something that has to hold up?{' '}
-        <span class="dim">Let's talk.</span>
+      <h2 id="contact-title" class="ct-h" data-talk-head>
+        <span class="sr-only">Let's talk.</span>
+        <span class="display ct-talk" aria-hidden="true" data-talk>
+          {
+            talk.map((glyphs, wi) => (
+              <>
+                {wi > 0 && <span class="ct-talk__sp" />}
+                <span class="ct-talk__w">
+                  {glyphs.map((g) => (
+                    <span
+                      class:list={['ct-c', { 'ct-c--dot': g.c === '.' }]}
+                      data-c
+                      data-k={g.k || undefined}
+                      style={g.k ? `margin-left:${g.k}em` : undefined}
+                    >
+                      {g.c}
+                    </span>
+                  ))}
+                </span>
+              </>
+            ))
+          }
+        </span>
+        <Annotate kind="note" note="unchecked external call?" class="ct-ann-call" rot={-5} delay={200} />
       </h2>
-      <p class="sub">
-        Open to conversations with Web3 founders, engineering teams and fellow security researchers about protocol
-        engineering, DeFi infrastructure and smart contract security.
-      </p>
 
-      <div class="email-row">
-        <a href={`mailto:${email}`} class:list={['email', { placeholder: dev && isPlaceholder(links.email) }]}>
-          <span class="mail-icon">
-            <Icon name="mail" size={20} />
-          </span>
-          <span>{email}</span>
+      <p class="body ct-sub" data-reveal data-delay="0.1">
+        Open to conversations with Web3 founders, engineering teams and{' '}
+        <Annotate kind="underline" note="we’ll see" pos="above" rot={-6}>fellow</Annotate>{' '}
+        security researchers about protocol engineering, DeFi infrastructure and smart contract security.
+      </p>
+    </div>
+
+    <div class="ct-mail" data-reveal>
+      <p class="label ct-mail__k"><span class="acc" aria-hidden="true">→</span> Email</p>
+      <div class="ct-mail__row">
+        <a
+          href={`mailto:${email}`}
+          class:list={['ct-mail__link', { placeholder: dev && isPlaceholder(links.email) }]}
+          aria-label={`Email ${email}`}
+          data-mail
+          data-cursor="MAIL"
+        >
+          <Annotate kind="circle" delay={150}>
+            <span class="ct-mail__t" data-mail-text
+              ><span class="ct-mail__u">{mailUser}</span>{mailDomain && <span class="ct-mail__d">{mailDomain}</span>}</span
+            >
+          </Annotate>
+          <span class="ct-mail__line" aria-hidden="true"></span>
         </a>
-        <button type="button" class="copy" data-copy={email} aria-label="Copy email address">
-          <Icon name="copy" size={15} class="i-copy" />
-          <Icon name="check" size={15} class="i-check" />
-          <span class="copy-label mono" aria-live="polite">Copy</span>
+        <button
+          type="button"
+          class="btn ct-copy"
+          data-copy={email}
+          data-magnetic
+          data-cursor="COPY"
+          aria-label="Copy email address"
+        >
+          <Icon name="copy" size={16} class="ct-copy__i ct-copy__i--copy" />
+          <Icon name="check" size={16} class="ct-copy__i ct-copy__i--check" />
+          <span class="ct-copy__label" aria-live="polite" data-copy-label>Copy</span>
         </button>
       </div>
+      <Annotate kind="note" note="the only unaudited entry point" class="ct-ann-entry" rot={-3} delay={450} />
+    </div>
 
-      <ul class="channels">
-        {
-          channels.map((c) => (
-            <li
-              class:list={['channel', { placeholder: dev && isPlaceholder(c.href) }]}
-              style={`--ch-accent:${c.accent}`}
-            >
-              <span class="ch-icon">
-                <Icon name={c.icon} size={17} />
-              </span>
-              <a href={clean(c.href)} target="_blank" rel="me noopener noreferrer" class="cl stretched">
-                {c.label}
-              </a>
-              <span class="mono ch">{handle(c.href)}</span>
+    <ul class="ct-rows">
+      {
+        channels.map((c, i) => (
+          <li class:list={['ct-row', { placeholder: dev && isPlaceholder(c.href) }]} data-row data-reveal data-cursor="OPEN">
+            <span class="label ct-row__idx" aria-hidden="true">
+              {pad(i + 1)}
+            </span>
+            <a href={clean(c.href)} target="_blank" rel="me noopener noreferrer" class="ct-row__link">
+              <span class="h-lg ct-row__name">{c.label}</span>
+            </a>
+            <span class="ct-row__meta">
+              <span>{handle(c.href)}</span>
               {c.alt && (
-                <a href={clean(c.alt)} target="_blank" rel="me noopener noreferrer" class="mono ch alt">
-                  also {handle(c.alt)}
+                <a href={clean(c.alt)} target="_blank" rel="me noopener noreferrer" class="link ct-row__alt">
+                  also{' '}
+                  <Annotate kind="underline" note="multisig?" pos="below" rot={-4}>
+                    {handle(c.alt)}
+                  </Annotate>
                 </a>
               )}
-              <Icon name="arrow-up-right" size={15} class="go" />
-            </li>
-          ))
-        }
-      </ul>
-    </div>
+            </span>
+            <span class="ct-row__arrow" aria-hidden="true">
+              <Icon name="arrow-up-right" size={32} />
+            </span>
+          </li>
+        ))
+      }
+    </ul>
   </div>
 </section>
 
 <style>
-  .panel {
+  .ct-meta {
+    margin-bottom: clamp(40px, 6vw, 96px);
+  }
+
+  /* ---------- Poster: question, sub-copy, then the big line ---------- */
+
+  .ct-poster {
+    row-gap: clamp(20px, 3vw, 48px);
+    align-items: end;
+  }
+  .ct-q {
+    grid-column: 1 / span 6;
+    grid-row: 1;
+    max-width: 21ch;
+  }
+  .ct-sub {
+    grid-column: 9 / -1;
+    grid-row: 1;
+    max-width: 42ch;
+  }
+  .ct-h {
+    grid-column: 1 / -1;
+    grid-row: 2;
     position: relative;
-    padding: clamp(30px, 5.5vw, 68px);
-    border-radius: 24px;
+  }
+
+  /*
+   * Every glyph is a flex item and the line is justified edge to edge. The
+   * script sets --ct-fs so the resting line just fills the row; the vw value
+   * is a safe fallback until then.
+   */
+  .ct-talk {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-top: 0.03em;
+    font-size: var(--ct-fs, 16.5vw);
+    white-space: nowrap;
+  }
+  .ct-talk__w {
+    display: contents;
+  }
+  .ct-talk__sp {
+    flex: 0 0 0.16em;
+  }
+  .ct-c {
+    display: block;
+    flex: none;
+    font-variation-settings:
+      'wdth' 72,
+      'wght' 800;
+  }
+  .ct-c--dot {
+    color: var(--accent);
+  }
+  .ct-talk.is-masked,
+  .ct-talk.is-masked .ct-talk__w {
     overflow: hidden;
   }
-  .panel > *:not(.panel-glow) {
+
+  .ct :global(.ann__note) {
+    font-variation-settings: normal;
+  }
+  .ct :global(.ct-ann-call) {
+    left: 53%;
+    bottom: calc(100% + 2px);
+  }
+
+  /* ---------- Email ---------- */
+
+  .ct-mail {
     position: relative;
-    z-index: 1;
+    margin-top: clamp(44px, 6.5vw, 104px);
   }
-
-  .panel-glow {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(ellipse 65% 85% at 100% 0%, rgb(var(--accent-rgb) / 0.14), transparent 58%),
-      radial-gradient(ellipse 55% 75% at 0% 100%, rgb(var(--violet-rgb) / 0.14), transparent 58%);
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  h2 {
-    margin-top: 24px;
-    font-size: clamp(32px, 5vw, 56px);
-    line-height: 1.04;
-    letter-spacing: -0.045em;
-    font-weight: 620;
-    max-width: 19ch;
-    text-wrap: balance;
-  }
-  .dim {
-    background: linear-gradient(95deg, var(--accent), var(--cyan) 55%, var(--violet-soft));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  .sub {
-    margin-top: 20px;
-    max-width: 58ch;
-    color: var(--fg-muted);
-    font-size: 16.5px;
-    line-height: 1.68;
-  }
-
-  .email-row {
+  .ct-mail__k {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 14px;
-    margin-top: 38px;
+    gap: 10px;
+    margin-bottom: clamp(10px, 1.2vw, 18px);
+    color: var(--dim);
   }
-  .email {
-    display: inline-flex;
-    align-items: center;
-    gap: 14px;
-    font-size: clamp(18px, 2.5vw, 25px);
-    letter-spacing: -0.025em;
-    font-weight: 560;
-    padding: 8px 16px 8px 10px;
-    border-radius: 14px;
-    border: 1px solid var(--line);
-    background: rgb(var(--tint) / 0.03);
-    transition: border-color 0.25s var(--ease), background 0.25s var(--ease), box-shadow 0.25s var(--ease);
-    word-break: break-all;
-  }
-  .email:hover {
-    border-color: rgb(var(--accent-rgb) / 0.5);
-    background: rgb(var(--accent-rgb) / 0.08);
-    box-shadow: 0 0 28px -10px rgb(var(--accent-rgb) / 0.55);
-  }
-  .mail-icon {
+  .ct-mail__row {
     display: grid;
-    place-items: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: rgb(var(--accent-rgb) / 0.12);
-    color: var(--accent-text);
-    flex: none;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: clamp(16px, 2vw, 32px);
   }
 
-  .copy {
+  .ct-mail__link {
+    --c: var(--fg);
     position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    height: 40px;
-    padding: 0 16px;
-    border-radius: 999px;
-    border: 1px solid var(--line-strong);
-    background: rgb(var(--tint) / 0.035);
-    color: var(--fg-muted);
-    cursor: pointer;
-    transition:
-      color 0.25s var(--ease),
-      border-color 0.25s var(--ease),
-      background 0.25s var(--ease),
-      transform 0.25s var(--spring);
+    display: block;
+    min-width: 0;
+    padding-bottom: 0.16em;
+    font-family: var(--font-display);
+    font-stretch: 62%;
+    font-weight: 760;
+    font-size: var(--mail-fs, 6vw);
+    line-height: 0.96;
+    letter-spacing: 0;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--c);
+    transition: color 0.35s var(--ease);
   }
-  .copy:hover {
-    color: var(--fg);
-    border-color: rgb(var(--accent-rgb) / 0.45);
-    background: rgb(var(--accent-rgb) / 0.1);
-    transform: translateY(-1px);
+  .ct-mail__t {
+    display: inline-block;
   }
-  .copy.done {
-    border-color: rgb(var(--accent-rgb) / 0.65);
-    background: rgb(var(--accent-rgb) / 0.16);
-    color: var(--accent-text);
+  /* The domain is the second voice: hollow letters. */
+  .ct-mail__d {
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--c);
+    transition: -webkit-text-stroke-color 0.35s var(--ease);
   }
-  .copy-label {
-    font-size: 12px;
+  @supports not (-webkit-text-stroke: 1px black) {
+    .ct-mail__d {
+      color: var(--dim);
+    }
   }
-  .copy :global(.i-check) {
+  .ct-mail__line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: clamp(2px, 0.28vw, 4px);
+    background: var(--c);
+    transform-origin: 0 50%;
+    transition: background-color 0.35s var(--ease);
+  }
+  .ct-mail__link:hover,
+  .ct-mail__link:focus-visible {
+    --c: var(--accent);
+  }
+  .ct-mail__link:hover .ct-mail__line {
+    animation: ct-redraw 0.9s var(--ease-inout);
+  }
+  @keyframes ct-redraw {
+    0% {
+      transform-origin: 100% 50%;
+      transform: scaleX(1);
+    }
+    49.9% {
+      transform-origin: 100% 50%;
+      transform: scaleX(0);
+    }
+    50% {
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+    }
+    100% {
+      transform-origin: 0 50%;
+      transform: scaleX(1);
+    }
+  }
+
+  /* The pen circles the whole address without leaving the page gutter. */
+  .ct-mail__link :global(.ann--circle .ann__ink) {
+    left: -1.6%;
+    top: -12%;
+    width: 103.2%;
+    height: 126%;
+    --ann-w: 3px;
+  }
+  .ct :global(.ct-ann-entry) {
+    left: 36%;
+    top: calc(100% + 10px);
+    --ann-max: 24ch;
+  }
+
+  .ct-copy {
+    align-self: stretch;
+    width: clamp(120px, 12vw, 200px);
+    height: auto;
+    min-height: 54px;
+  }
+  .ct-copy :global(.ct-copy__i--check),
+  .ct-copy.is-done :global(.ct-copy__i--copy) {
     display: none;
-    color: var(--accent-text);
   }
-  .copy.done :global(.i-check) {
+  .ct-copy.is-done :global(.ct-copy__i--check) {
     display: block;
   }
-  .copy.done :global(.i-copy) {
-    display: none;
+  .ct-copy.is-done {
+    color: var(--on-accent);
+    border-color: var(--accent);
+  }
+  .ct-copy.is-done::before {
+    transform: none;
   }
 
-  .channels {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 42px;
+  /* ---------- Channels ---------- */
+
+  .ct-rows {
+    margin-top: clamp(72px, 8vw, 128px);
+    border-bottom: 1px solid var(--line-strong);
   }
-  .channel {
+
+  .ct-row {
+    --nx: 0px;
     position: relative;
+    isolation: isolate;
     display: grid;
-    grid-template-columns: auto 1fr auto;
-    grid-template-rows: auto auto;
-    column-gap: 11px;
-    row-gap: 2px;
+    grid-template-columns: 4ch minmax(0, 1fr) auto auto;
     align-items: center;
-    align-content: start;
-    padding: 16px 16px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: rgb(var(--tint) / 0.025);
-    backdrop-filter: blur(10px);
-    transition:
-      border-color 0.25s var(--ease),
-      background 0.25s var(--ease),
-      transform 0.28s var(--spring),
-      box-shadow 0.25s var(--ease);
+    column-gap: clamp(12px, 2vw, 32px);
+    padding-block: clamp(18px, 2.2vw, 34px);
+    border-top: 1px solid var(--line-strong);
+    color: var(--fg);
+    transition: color 0.4s var(--ease);
   }
-  .channel:hover {
-    border-color: color-mix(in srgb, var(--ch-accent) 52%, transparent);
-    background: color-mix(in srgb, var(--ch-accent) 10%, transparent);
-    transform: translateY(-3px);
-    box-shadow: 0 12px 28px -12px color-mix(in srgb, var(--ch-accent) 55%, transparent);
-  }
-
-  .ch-icon {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
-    background: color-mix(in srgb, var(--ch-accent) 13%, transparent);
-    color: var(--ch-accent);
-  }
-  .cl {
-    font-size: 15px;
-    font-weight: 560;
-  }
-  .stretched::after {
+  /* The fill grows from the edge the pointer came in through (--o is set by the script). */
+  .ct-row::before {
     content: '';
     position: absolute;
     inset: 0;
-    border-radius: inherit;
-  }
-  .alt {
-    position: relative;
-    z-index: 1;
-    transition: color 0.2s var(--ease);
-  }
-  .alt:hover {
-    color: var(--accent-text);
-  }
-  .ch {
-    grid-column: 2 / 4;
-    font-size: 12px;
-    color: var(--fg-subtle);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .channel :global(.go) {
-    grid-column: 3;
-    grid-row: 1;
-    color: var(--fg-subtle);
-    transition: transform 0.3s var(--spring), color 0.25s var(--ease);
-  }
-  .channel:hover :global(.go) {
-    transform: translate(2px, -2px);
-    color: var(--ch-accent);
+    z-index: -1;
+    background: var(--accent);
+    transform: scaleY(0);
+    transform-origin: 50% var(--o, 100%);
+    transition: transform 0.55s var(--ease);
   }
 
-  @media (max-width: 960px) {
-    .channels {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+  .ct-row__idx {
+    color: var(--faint);
+    transition:
+      transform 0.55s var(--ease),
+      color 0.4s var(--ease);
+    transform: translateX(var(--nx));
+  }
+  /* Stretched link: the whole row is the target. */
+  .ct-row__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .ct-row__name {
+    display: inline-block;
+    transform: translateX(var(--nx));
+    transition:
+      transform 0.55s var(--ease),
+      font-stretch 0.55s var(--ease),
+      font-weight 0.55s var(--ease);
+  }
+  /*
+   * Sits above the stretched link but lets clicks fall through to it, except
+   * on the secondary account, which stays its own target.
+   */
+  .ct-row__meta {
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
+    display: grid;
+    justify-items: end;
+    gap: 7px;
+    text-align: right;
+    font: 420 clamp(11px, 0.95vw, 13.5px) / 1.3 var(--font-mono);
+    letter-spacing: 0.02em;
+    color: var(--dim);
+    transform: translateX(calc(var(--nx) * -1));
+    transition:
+      transform 0.55s var(--ease),
+      color 0.4s var(--ease);
+  }
+  .ct-row__alt {
+    pointer-events: auto;
+  }
+  .ct-row__arrow {
+    display: block;
+    width: clamp(22px, 2.6vw, 40px);
+    aspect-ratio: 1;
+    overflow: hidden;
+    transform: translateX(calc(var(--nx) * -1));
+    transition: transform 0.55s var(--ease);
+  }
+  .ct-row__arrow :global(svg) {
+    width: 100%;
+    height: 100%;
+    transition: transform 0.55s var(--ease);
+  }
+
+  /*
+   * Filled state: hover on real pointers, keyboard focus everywhere. The
+   * :has() rules are kept apart from the :hover ones so a browser without
+   * :has() still gets the hover state.
+   */
+  @media (hover: hover) and (pointer: fine) {
+    .ct-row__arrow :global(svg) {
+      transform: translate(-110%, 110%);
+    }
+    .ct-row:hover {
+      --nx: clamp(10px, 1.4vw, 24px);
+      color: var(--on-accent);
+    }
+    .ct-row:hover::before {
+      transform: none;
+    }
+    .ct-row:hover :is(.ct-row__idx, .ct-row__meta) {
+      color: inherit;
+    }
+    .ct-row:hover .ct-row__name {
+      font-stretch: 96%;
+      font-weight: 860;
+    }
+    .ct-row:hover .ct-row__arrow :global(svg) {
+      transform: none;
     }
   }
-  @media (max-width: 560px) {
-    .channels {
+  /* Touch gets the fill as press feedback. */
+  .ct-row:active {
+    color: var(--on-accent);
+  }
+  .ct-row:active::before {
+    transform: none;
+  }
+  .ct-row:active :is(.ct-row__idx, .ct-row__meta) {
+    color: inherit;
+  }
+  .ct-row:has(a:focus-visible) {
+    --nx: clamp(10px, 1.4vw, 24px);
+    color: var(--on-accent);
+  }
+  .ct-row:has(a:focus-visible)::before {
+    transform: none;
+  }
+  .ct-row:has(a:focus-visible) :is(.ct-row__idx, .ct-row__meta) {
+    color: inherit;
+  }
+  .ct-row:has(a:focus-visible) .ct-row__arrow :global(svg) {
+    transform: none;
+  }
+  .ct-row a:focus-visible {
+    outline-color: currentColor;
+  }
+
+  /* Dev only: links that still hold a TODO value. */
+  .placeholder {
+    outline: 1px dashed var(--sev-med);
+    outline-offset: 4px;
+  }
+
+  /* ---------- Responsive ---------- */
+
+  @media (max-width: 900px) {
+    .ct-q,
+    .ct-sub {
+      grid-column: 1 / -1;
+    }
+    .ct-sub {
+      grid-row: 3;
+      margin-top: 44px;
+    }
+    .ct :global(.ct-ann-call) {
+      left: auto;
+      right: 0;
+      bottom: auto;
+      top: calc(100% + 8px);
+    }
+  }
+
+  @media (max-width: 700px) {
+    /* Two stacked lines, each justified to the full width. */
+    .ct-talk {
+      display: block;
+      font-size: var(--ct-fs, 31vw);
+    }
+    .ct-talk__w {
+      display: flex;
+      justify-content: space-between;
+    }
+    .ct-talk__sp {
+      display: none;
+    }
+    .ct-q :global(.ann__note) {
+      display: none;
+    }
+
+    .ct-mail__link {
+      font-size: var(--mail-fs, 7vw);
+    }
+    .ct-mail__d {
+      color: var(--dim);
+      -webkit-text-stroke: 0;
+    }
+    .ct-mail__link:hover .ct-mail__d,
+    .ct-mail__link:focus-visible .ct-mail__d {
+      color: var(--c);
+    }
+    .ct-mail__row {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .ct-copy {
+      width: 100%;
+    }
+    .ct :global(.ct-ann-entry) {
+      left: auto;
+      right: 0;
+      top: calc(100% + 10px);
+    }
+
+    .ct-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 10px;
+    }
+    .ct-row__idx {
+      display: none;
+    }
+    .ct-row__meta {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      justify-items: start;
+      text-align: left;
     }
   }
 </style>
 
 <script>
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  import { gsap, ScrollTrigger, onReady, reduced, finePointer, lenis } from '@/scripts/motion';
 
-  const burst = (origin: HTMLElement) => {
-    if (reducedMotion) return;
-    const rect = origin.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const colors = ['#2dffc4', '#38d9ff', '#8b5cf6', '#ffffff'];
+  const section = document.querySelector<HTMLElement>('[data-contact]');
+  if (section) {
+    initCopy(section);
+    initRows(section);
+    initPoster(section);
+  }
 
-    for (let i = 0; i < 12; i++) {
-      const p = document.createElement('span');
-      const angle = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.35;
-      const dist = 28 + Math.random() * 28;
-      p.style.cssText = `
-        position:fixed; left:${cx}px; top:${cy}px; width:5px; height:5px;
-        border-radius:50%; pointer-events:none; z-index:999;
-        background:${colors[i % colors.length]};
-        box-shadow:0 0 8px ${colors[i % colors.length]};
-        transition:transform 0.55s cubic-bezier(0.22,1,0.36,1), opacity 0.55s ease;
-      `;
-      document.body.appendChild(p);
-      requestAnimationFrame(() => {
-        p.style.transform = `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px) scale(0.2)`;
-        p.style.opacity = '0';
-      });
-      setTimeout(() => p.remove(), 600);
-    }
-  };
+  /* ------------------------------------------------------------------ copy */
 
-  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
-    const label = btn.querySelector('.copy-label');
-    btn.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(btn.dataset.copy ?? '');
-        btn.classList.add('done');
-        if (label) label.textContent = 'Copied!';
-        burst(btn);
-        setTimeout(() => {
-          btn.classList.remove('done');
-          if (label) label.textContent = 'Copy';
-        }, 1800);
-      } catch {
-        window.location.href = `mailto:${btn.dataset.copy}`;
+  async function copyText(text: string): Promise<boolean> {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
       }
+    } catch {}
+    // Older browsers, insecure origins, or a denied permission.
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      // Deprecated, but still the only synchronous copy that works without the Clipboard API.
+      const ok = (document as unknown as { execCommand(command: string): boolean }).execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  function initCopy(root: HTMLElement) {
+    const btn = root.querySelector<HTMLButtonElement>('[data-copy]');
+    const label = btn?.querySelector<HTMLElement>('[data-copy-label]');
+    const text = root.querySelector<HTMLElement>('[data-mail-text]');
+    if (!btn || !label) return;
+
+    let timer = 0;
+    const flash = (message: string, ok: boolean) => {
+      label.textContent = message;
+      btn.classList.toggle('is-done', ok);
+      btn.dataset.cursor = ok ? 'DONE' : 'COPY';
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        label.textContent = 'Copy';
+        btn.classList.remove('is-done');
+        btn.dataset.cursor = 'COPY';
+      }, 2000);
+    };
+
+    btn.addEventListener('click', async () => {
+      const ok = await copyText(btn.dataset.copy ?? '');
+      btn.focus({ preventScroll: true });
+      if (ok) {
+        flash('Copied', true);
+        return;
+      }
+      // Last resort: select the address so a manual copy is one keystroke away.
+      if (text) window.getSelection()?.selectAllChildren(text);
+      flash('Selected', false);
     });
-  });
+  }
+
+  /* ------------------------------------------------- rows: directional fill */
+
+  function initRows(root: HTMLElement) {
+    if (!finePointer) return;
+    root.querySelectorAll<HTMLElement>('[data-row]').forEach((row) => {
+      const setOrigin = (e: PointerEvent) => {
+        const r = row.getBoundingClientRect();
+        row.style.setProperty('--o', e.clientY < r.top + r.height / 2 ? '0%' : '100%');
+      };
+      row.addEventListener('pointerenter', setOrigin);
+      row.addEventListener('pointerleave', setOrigin);
+    });
+  }
+
+  /* ------------------------------------------- poster: fit, rise, proximity */
+
+  function initPoster(root: HTMLElement) {
+    const head = root.querySelector<HTMLElement>('[data-talk-head]');
+    const talk = root.querySelector<HTMLElement>('[data-talk]');
+    const mail = root.querySelector<HTMLElement>('[data-mail]');
+    const mailText = root.querySelector<HTMLElement>('[data-mail-text]');
+    if (!head || !talk) return;
+
+    const wordEls = Array.from(talk.querySelectorAll<HTMLElement>('.ct-talk__w'));
+    const rows = wordEls.map((w) => Array.from(w.querySelectorAll<HTMLElement>('[data-c]')));
+    const chars = rows.flat();
+    const rowOf = rows.flatMap((r, ri) => r.map(() => ri));
+    const stackedMq = window.matchMedia('(max-width: 700px)');
+
+    /* Mirrors of the CSS in this component. */
+    const SPACE_EM = 0.16;
+    const REST_WD = 72;
+    const REST_WG = 800;
+    const MIN_WD = 62;
+    /** How far a glyph under the pointer widens, in wdth units. */
+    const AMP = 40;
+
+    /* ---- fit: font-size so the resting line spans the row ---- */
+
+    let emW: number[] = []; // resting advance of each glyph, in em
+    let mailEm = 0; // resting width of the address, in em
+    let headW = head.clientWidth;
+    let mailW = mail ? mail.clientWidth : 0;
+    let touched = false; // the pointer has reshaped the glyphs at least once
+    let cacheQueued = false;
+
+    function measureUnits() {
+      if (touched) return;
+      const fs = parseFloat(getComputedStyle(talk!).fontSize) || 1;
+      emW = chars.map((c) => c.getBoundingClientRect().width / fs + Number(c.dataset.k || 0));
+      if (mail && mailText) {
+        const mfs = parseFloat(getComputedStyle(mail).fontSize) || 1;
+        mailEm = mailText.getBoundingClientRect().width / mfs;
+      }
+    }
+
+    function fit() {
+      if (emW.length && headW > 0) {
+        const per = rows.map((_, ri) => emW.reduce((sum, w, i) => (rowOf[i] === ri ? sum + w : sum), 0));
+        const stacked = stackedMq.matches;
+        const units = stacked ? Math.max(...per) : per.reduce((a, b) => a + b, 0) + SPACE_EM * (rows.length - 1);
+        if (units > 0) talk!.style.setProperty('--ct-fs', `${((headW * (stacked ? 0.99 : 0.985)) / units).toFixed(2)}px`);
+      }
+      if (mail && mailEm > 0 && mailW > 0) {
+        mail.style.setProperty('--mail-fs', `${((mailW * 0.985) / mailEm).toFixed(2)}px`);
+      }
+      queueCache();
+    }
+
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === head) headW = entry.contentRect.width;
+        else if (entry.target === mail) mailW = entry.contentRect.width;
+      }
+      fit();
+    });
+    ro.observe(head);
+    if (mail) ro.observe(mail);
+
+    /* ---- proximity: glyphs near the pointer widen, the rest give way ---- */
+
+    const cx: number[] = []; // glyph centre x (viewport)
+    const cy: number[] = []; // glyph line centre y (document)
+    const cw: number[] = []; // glyph resting width
+    let fsPx = 0;
+    let groups: number[][] = [];
+    let entered = false;
+
+    /**
+     * Resting position of every glyph. Worked out from the row box and the
+     * resting advances rather than read per glyph, so it stays correct even if
+     * it runs while the pointer has the line bent out of shape.
+     */
+    function cache() {
+      cacheQueued = false;
+      if (!finePointer || reduced || !emW.length) return;
+      const stacked = stackedMq.matches;
+      const sy = window.scrollY;
+      const boxes = stacked ? wordEls.map((w) => w.getBoundingClientRect()) : [talk!.getBoundingClientRect()];
+      fsPx = parseFloat(getComputedStyle(talk!).fontSize) || 1;
+
+      const all = chars.map((_c, i) => i);
+      groups = stacked ? rows.map((_r, ri) => all.filter((i) => rowOf[i] === ri)) : [all];
+      // Flex items per row: glyph indices, with -1 standing for the word space.
+      const layout = stacked ? groups : [all.flatMap((i) => (i > 0 && rowOf[i] !== rowOf[i - 1] ? [-1, i] : [i]))];
+
+      layout.forEach((items, r) => {
+        const box = boxes[r];
+        const widths = items.map((i) => (i < 0 ? SPACE_EM : emW[i]) * fsPx);
+        const used = widths.reduce((a, b) => a + b, 0);
+        const gap = items.length > 1 ? Math.max(0, box.width - used) / (items.length - 1) : 0;
+        let x = box.left;
+        items.forEach((i, n) => {
+          const w = widths[n];
+          if (i >= 0) {
+            cx[i] = x + w / 2;
+            cw[i] = w;
+            cy[i] = box.top + box.height / 2 + sy;
+          }
+          x += w + gap;
+        });
+      });
+    }
+    function queueCache() {
+      if (cacheQueued || !finePointer || reduced) return;
+      cacheQueued = true;
+      requestAnimationFrame(cache);
+    }
+
+    const cur = chars.map(() => ({ wd: REST_WD, wg: REST_WG, pwd: REST_WD, pwg: REST_WG }));
+    const gs: number[] = chars.map(() => 0);
+    let px = -1e5;
+    let py = -1e5;
+    let onScreen = false;
+    let ticking = false;
+
+    function tick() {
+      if (!groups.length || !fsPx) return;
+      const sy = lenis ? lenis.scroll : window.scrollY;
+      const sigma2 = (fsPx * 0.9) ** 2;
+      const k1 = 1 - Math.pow(1 - 0.14, gsap.ticker.deltaRatio());
+      for (const group of groups) {
+        let gain = 0;
+        let give = 0;
+        for (const i of group) {
+          const dx = px - cx[i];
+          const dy = Math.abs(py - (cy[i] - sy));
+          const vy = Math.min(1, Math.max(0, 1 - (dy - fsPx * 0.42) / (fsPx * 0.8)));
+          const g = vy > 0 ? Math.exp(-(dx * dx) / sigma2) * vy : 0;
+          gs[i] = g;
+          gain += cw[i] * AMP * g;
+          give += cw[i] * (REST_WD - MIN_WD) * (1 - g);
+        }
+        // Scale the swell to what the far glyphs can give back, so the line keeps its length.
+        const k = gain > 0 ? Math.min(1, (0.95 * give) / gain) : 0;
+        const t = give > 0 ? (gain * k) / give : 0;
+        for (const i of group) {
+          const g = gs[i];
+          const c = cur[i];
+          const wd = REST_WD + k * AMP * g - t * (REST_WD - MIN_WD) * (1 - g);
+          const wg = REST_WG + 100 * k * g - 260 * t * (1 - g);
+          c.wd += (wd - c.wd) * k1;
+          c.wg += (wg - c.wg) * k1;
+          if (Math.abs(c.wd - c.pwd) > 0.04 || Math.abs(c.wg - c.pwg) > 0.5) {
+            c.pwd = c.wd;
+            c.pwg = c.wg;
+            touched = true;
+            chars[i].style.fontVariationSettings = `'wdth' ${c.wd.toFixed(2)}, 'wght' ${c.wg.toFixed(1)}`;
+          }
+        }
+      }
+    }
+
+    function syncTicker() {
+      const want = entered && onScreen && !document.hidden;
+      if (want === ticking) return;
+      ticking = want;
+      if (want) gsap.ticker.add(tick);
+      else gsap.ticker.remove(tick);
+    }
+
+    if (finePointer && !reduced) {
+      window.addEventListener(
+        'pointermove',
+        (e) => {
+          if (e.pointerType === 'touch') return;
+          px = e.clientX;
+          py = e.clientY;
+        },
+        { passive: true },
+      );
+      document.documentElement.addEventListener('pointerleave', () => {
+        px = -1e5;
+        py = -1e5;
+      });
+      new IntersectionObserver(
+        ([entry]) => {
+          onScreen = entry.isIntersecting;
+          if (onScreen) queueCache();
+          syncTicker();
+        },
+        { rootMargin: '25% 0px' },
+      ).observe(talk);
+      document.addEventListener('visibilitychange', syncTicker);
+      ScrollTrigger.addEventListener('refresh', queueCache);
+    }
+
+    /* ---- boot: measure with final fonts, then let the glyphs rise ---- */
+
+    onReady(() => {
+      measureUnits();
+      fit();
+      // If the font timeout won the race, measure again once the real fonts land.
+      document.fonts?.ready.then(() => {
+        measureUnits();
+        fit();
+      });
+
+      if (reduced) return;
+
+      talk.classList.add('is-masked');
+      gsap.set(chars, { yPercent: 110 });
+      ScrollTrigger.create({
+        trigger: talk,
+        start: 'top 90%',
+        once: true,
+        onEnter: () =>
+          gsap.to(chars, {
+            yPercent: 0,
+            duration: 1.25,
+            ease: 'expo',
+            stagger: 0.055,
+            onComplete: () => {
+              gsap.set(chars, { clearProps: 'transform' });
+              talk.classList.remove('is-masked');
+              entered = true;
+              queueCache();
+              syncTicker();
+            },
+          }),
+      });
+    });
+  }
 </script>

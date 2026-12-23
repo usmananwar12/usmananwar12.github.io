@@ -1,56 +1,567 @@
 ---
+/**
+ * Sign-off footer.
+ *
+ * Curtain reveal: on roomy screens the footer is `position: sticky; bottom: 0`
+ * behind <main>, which slides up to uncover it. Small or short screens (and any
+ * case where the footer would be taller than the viewport) get normal flow.
+ *
+ * `.foot-edge` is a 1px sentinel sitting exactly on the curtain's lower edge.
+ * A sticky footer always "intersects" the viewport, so the sentinel is what
+ * tells us how much of the footer is actually uncovered.
+ */
+import Annotate from './Annotate.astro';
 import { site, links, clean } from '@/data/site';
+
 const year = new Date().getFullYear();
+const chains = ['EVM', 'Starknet', 'Stellar', 'XRPL', 'Solana'];
+const MAC = 'https://mac.usmananwar.me';
+const glyphs = Array.from(site.name.toUpperCase());
 ---
 
-<footer class="footer">
-  <div class="container inner">
-    <p class="copy-text">© {year} {site.name}</p>
-    <p class="mono status-line">
-      <span class="live" aria-hidden="true"></span>
-      <span>EVM · STARKNET · STELLAR · XRPL · SOLANA</span>
+<div class="foot-edge" data-foot-edge aria-hidden="true"></div>
+
+<footer class="foot" data-footer>
+  <div class="foot__top wrap">
+    <p class="foot__meta shead__meta label">
+      <span class="shead__idx">(EOF)</span>
+      <span>Sign-off</span>
+      <span class="rule" data-foot-rule aria-hidden="true"></span>
+      <a class="foot__up" href="#main" data-magnetic>
+        <span>Back to top</span>
+        <span class="foot__up-box" aria-hidden="true">
+          <svg viewBox="0 0 12 12" width="12" height="12">
+            <path d="M6 11V1.5M1.75 5.75 6 1.5l4.25 4.25"></path>
+          </svg>
+        </span>
+      </a>
     </p>
-    <p class="mono meta">
-      <a class="link-underline" href={clean(links.github)} rel="me noopener" target="_blank">GitHub</a>
-      <span aria-hidden="true">·</span>
-      <a class="link-underline" href="#main">Back to top ↑</a>
+
+    <p class="foot__say h-xl" data-foot-say>
+      <span data-only="build">Built to hold up<span class="acc">.</span></span>
+      <span data-only="break">
+        Audited by <Annotate kind="circle" note="conflict of interest?" pos="below" rot={-3}>its author</Annotate><span
+          class="acc">.</span
+        >
+      </span>
     </p>
+  </div>
+
+  <div class="foot__bottom">
+    <Annotate kind="note" note="ok, fair. ship it." class="foot__lgtm" rot={-6} delay={260} />
+
+    <div class="foot__spec wrap">
+      <span class="rule" data-foot-rule aria-hidden="true"></span>
+      <div class="foot__cols label">
+        <div class="foot__col" data-foot-col>
+          <p class="foot__k">Copyright</p>
+          <p>© {year} {site.name}</p>
+          <p class="dim">{site.role}</p>
+        </div>
+
+        <div class="foot__col" data-foot-col>
+          <p class="foot__k">Ecosystems</p>
+          <ul class="foot__chains">
+            {chains.map((c) => <li>{c}</li>)}
+          </ul>
+        </div>
+
+        <div class="foot__col" data-foot-col>
+          <p class="foot__k">Local time</p>
+          <p class="foot__time">
+            <span class="blip" aria-hidden="true"></span>
+            <span data-clock>--:--:--</span>
+          </p>
+          <p class="dim">{site.location} · UTC+5</p>
+        </div>
+
+        <div class="foot__col" data-foot-col>
+          <p class="foot__k">Elsewhere</p>
+          <ul class="foot__links">
+            <li>
+              <a class="link" href={clean(links.github)} target="_blank" rel="me noopener">GitHub ↗</a>
+            </li>
+            <li>
+              <a class="link" href={MAC} target="_blank" rel="noopener noreferrer">Explore my Mac ↗</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot__markwrap">
+      <p class="foot__mark" data-foot-mark>
+        <span class="sr-only">{site.name}</span>
+        <span class="foot__line" data-foot-line aria-hidden="true"
+          >{
+            glyphs.map((g, i) =>
+              g === ' ' ? (
+                <span class="foot__sp" />
+              ) : (
+                <span class:list={['foot__ch', { 'is-wa': g === 'A' && glyphs[i - 1] === 'W' }]} data-foot-ch>
+                  {g}
+                </span>
+              ),
+            )
+          }</span
+        >
+      </p>
+    </div>
   </div>
 </footer>
 
 <style>
-  .footer {
-    border-top: 1px solid var(--line);
-    padding-block: 28px;
-    font-size: 13px;
-    color: var(--fg-subtle);
-    background: linear-gradient(180deg, transparent, rgb(var(--accent-rgb) / 0.025));
+  /* The page is the curtain: opaque, above the footer, with a hairline hem. */
+  :global(main) {
+    position: relative;
+    z-index: 1;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line-strong);
   }
-  .inner {
+
+  .foot-edge {
+    height: 1px;
+    margin-top: -1px;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .foot {
+    position: relative;
+    z-index: 0;
     display: flex;
+    flex-direction: column;
     justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    flex-wrap: wrap;
+    gap: clamp(96px, 11vw, 150px);
+    padding-top: clamp(56px, 8vw, 96px);
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--bg-2);
+    color: var(--fg);
+    overflow: clip;
   }
-  .status-line {
+
+  @media (min-width: 900px) and (min-height: 620px) {
+    .foot {
+      position: sticky;
+      bottom: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      /* space-between spreads the spare height; this is only the floor. */
+      gap: 48px;
+      padding-top: calc(var(--header-h) + clamp(8px, 3svh, 28px));
+    }
+    /* Set by the script when the footer cannot fit the viewport. */
+    .foot.is-flow {
+      position: relative;
+    }
+    /* Hold the red pen until the curtain has actually lifted off the marks. */
+    .foot.is-gated:not(.is-flow):not(.is-open) :global(.ann.is-drawn .ann__ink path) {
+      stroke-dashoffset: 1;
+      transition: none;
+    }
+    .foot.is-gated:not(.is-flow):not(.is-open) :global(.ann.is-drawn .ann__note) {
+      opacity: 0;
+      transition: none;
+    }
+  }
+
+  /* ---------- Top: meta row and the line that changes with the mode ---------- */
+
+  .foot__meta {
+    margin: 0;
+  }
+  .foot__meta > span {
+    white-space: nowrap;
+  }
+  .foot__up {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    color: var(--fg-muted);
-  }
-  .status-line .live {
-    width: 6px;
-    height: 6px;
-  }
-  .meta {
-    display: flex;
-    gap: 10px;
-    font-size: 12px;
-  }
-  .meta a:hover {
+    gap: 12px;
     color: var(--fg);
+    white-space: nowrap;
+  }
+  .foot__up-box {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    transition:
+      background-color 0.4s var(--ease),
+      border-color 0.4s var(--ease),
+      color 0.4s var(--ease);
+  }
+  .foot__up-box svg {
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: square;
+  }
+  .foot__up:hover .foot__up-box,
+  .foot__up:focus-visible .foot__up-box {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  .foot__up:hover svg {
+    animation: foot-up 0.6s var(--ease-inout);
+  }
+  /* The arrow leaves through the top of its box and comes back in from below. */
+  @keyframes foot-up {
+    0% {
+      transform: none;
+    }
+    49% {
+      transform: translateY(-26px);
+    }
+    50% {
+      transform: translateY(26px);
+    }
+    100% {
+      transform: none;
+    }
+  }
+
+  .foot__say {
+    margin-top: clamp(24px, 3.2vw, 48px);
+  }
+  .foot__say :global(.ann) {
+    --ann-size: clamp(22px, 2.4vw, 38px);
+  }
+  /* Clear the bottom of the circle before the remark starts. */
+  .foot__say :global(.ann__note[data-pos='below']) {
+    top: calc(100% + 0.7em);
+  }
+
+  /* ---------- Bottom: spec sheet and wordmark ---------- */
+
+  .foot__bottom {
+    position: relative;
+  }
+  /* Free-standing remark in the empty band above the spec sheet. */
+  .foot__bottom :global(.foot__lgtm) {
+    right: max(var(--gutter), 3%);
+    bottom: calc(100% + 12px);
+    --ann-max: 22ch;
+    --ann-size: clamp(22px, 2.6vw, 40px);
+  }
+
+  .foot__cols {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: clamp(12px, 1.6vw, 28px);
+    row-gap: 28px;
+    padding-block: 18px clamp(20px, 2.6vw, 40px);
+  }
+  .foot__col {
+    grid-column: span 3;
+    display: grid;
+    align-content: start;
+    gap: 7px;
+  }
+  .foot__k {
+    margin-bottom: 5px;
+    color: var(--faint);
+  }
+  /* Inline-blocks so the list can wrap between names, with the dot staying on the line it ends. */
+  .foot__chains li {
+    display: inline-block;
+  }
+  .foot__chains li:not(:last-child)::after {
+    content: '·';
+    margin-inline: 0.55em;
+    color: var(--faint);
+  }
+  .foot__time {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-variant-numeric: tabular-nums;
+  }
+  .foot:not(.is-near) .blip {
+    animation-play-state: paused;
+  }
+  .foot__links {
+    display: grid;
+    justify-items: start;
+    gap: 7px;
+  }
+
+  /* One line, fitted to the full width. --fit is refined by the script once the
+     real font has loaded; 18.4 is the measured value for Archivo at wdth 62 / wght 800. */
+  .foot__markwrap {
+    container-type: inline-size;
+  }
+  .foot__mark {
+    overflow: hidden;
+    font-family: var(--font-display);
+    font-stretch: 62%;
+    font-weight: 800;
+    font-size: 18.4vw;
+    font-size: calc(var(--fit, 18.4) * 1cqw);
+    line-height: 0.8;
+    letter-spacing: 0;
+    font-kerning: none;
+    text-transform: uppercase;
+    white-space: nowrap;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .foot__line {
+    display: inline-block;
+    transform-origin: 0 50%;
+  }
+  .foot__ch {
+    display: inline-block;
+    will-change: transform;
+  }
+  /* Optical edge: cancel the U's left side bearing so the word starts on the edge. */
+  .foot__ch:first-child {
+    margin-left: -0.035em;
+  }
+  /* Letters are separate boxes, so restore the one kerning pair that matters. */
+  .foot__ch.is-wa {
+    margin-left: -0.03em;
+  }
+  .foot__sp {
+    display: inline-block;
+    width: 0.14em;
+  }
+
+  @media (max-width: 899px) {
+    .foot__col {
+      grid-column: span 6;
+    }
+    .foot__col:nth-child(2) {
+      order: 3;
+      grid-column: 1 / -1;
+    }
+    .foot__col:nth-child(4) {
+      order: 4;
+      grid-column: 1 / -1;
+    }
+    .foot__up-box {
+      width: 32px;
+      height: 32px;
+    }
   }
 </style>
+
+<script>
+  import { gsap, ScrollTrigger, onReady, reduced, finePointer } from '@/scripts/motion';
+
+  const CURTAIN = '(min-width: 900px) and (min-height: 620px)';
+
+  const foot = document.querySelector<HTMLElement>('[data-footer]');
+  const edge = document.querySelector<HTMLElement>('[data-foot-edge]');
+  const mark = foot?.querySelector<HTMLElement>('[data-foot-mark]');
+  const line = foot?.querySelector<HTMLElement>('[data-foot-line]');
+
+  if (foot && edge && mark && line) {
+    const chars = Array.from(line.querySelectorAll<HTMLElement>('[data-foot-ch]'));
+
+    /* ---------------------------------------------------- uncovered state */
+
+    // True while the curtain's lower edge is inside (or above) the given band.
+    const passed = (entry: IntersectionObserverEntry) => entry.isIntersecting || entry.boundingClientRect.top < 0;
+
+    /* -------------------------------------------------------------- clock */
+
+    const clock = foot.querySelector<HTMLElement>('[data-clock]');
+    let near = false;
+    let timer = 0;
+
+    if (clock) {
+      const fmt = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Karachi',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      });
+      const tick = () => {
+        clock.textContent = fmt.format(new Date());
+      };
+      // Only tick while the footer is on show and the tab is in front.
+      const sync = () => {
+        const run = near && !document.hidden;
+        if (run && !timer) {
+          tick();
+          timer = window.setInterval(tick, 1000);
+        } else if (!run && timer) {
+          window.clearInterval(timer);
+          timer = 0;
+        }
+      };
+      tick();
+      document.addEventListener('visibilitychange', sync);
+
+      new IntersectionObserver(([entry]) => {
+        near = passed(entry);
+        foot.classList.toggle('is-near', near);
+        sync();
+      }).observe(edge);
+    }
+
+    // Red-pen marks wait until roughly 70% of the footer is uncovered.
+    foot.classList.add('is-gated');
+    new IntersectionObserver(([entry]) => foot.classList.toggle('is-open', passed(entry)), {
+      rootMargin: '0px 0px -70% 0px',
+    }).observe(edge);
+
+    /* ---------------------------------------------------------------- fit */
+
+    // Font size is a fraction of the container width, so one measurement holds at every size.
+    const fit = () => {
+      const size = parseFloat(getComputedStyle(mark).fontSize);
+      const width = line.getBoundingClientRect().width;
+      if (!size || !width) return;
+      mark.style.setProperty('--fit', (((100 * size) / width) * 0.998).toFixed(3));
+    };
+
+    const curtainMq = window.matchMedia(CURTAIN);
+    const guard = () => {
+      foot.classList.toggle('is-flow', curtainMq.matches && foot.offsetHeight > window.innerHeight + 2);
+    };
+
+    /* -------------------------------------------------------------- swell */
+
+    // Letters near the pointer go wide and heavy; the line is squeezed back to
+    // its fitted width so nothing spills. All widths are measured once, as ratios.
+    const initSwell = () => {
+      const REST = { wdth: 62, wght: 800 };
+      const PEAK = { wdth: 100, wght: 900 };
+      const SIGMA = 0.085; // falloff, as a fraction of the line width
+
+      const cur = chars.map(() => 0);
+      const tgt = chars.map(() => 0);
+      let centres: number[] = [];
+      let growth: number[] = [];
+      let restWidth = 0;
+      let left = 0;
+      let width = 1;
+      let measured = false;
+      let running = false;
+      const setScale = gsap.quickSetter(line, 'scaleX');
+
+      const measure = () => {
+        const lr = line.getBoundingClientRect();
+        const rects = chars.map((c) => c.getBoundingClientRect());
+        chars.forEach((c) => (c.style.fontVariationSettings = `'wdth' ${PEAK.wdth}, 'wght' ${PEAK.wght}`));
+        const peak = chars.map((c) => c.getBoundingClientRect().width);
+        chars.forEach((c) => (c.style.fontVariationSettings = ''));
+        restWidth = lr.width;
+        centres = rects.map((r) => (r.left + r.width / 2 - lr.left) / lr.width);
+        growth = rects.map((r, i) => peak[i] - r.width);
+        measured = restWidth > 0;
+      };
+
+      const tick = () => {
+        const k = 1 - Math.pow(1 - 0.16, gsap.ticker.deltaRatio());
+        let moving = false;
+        let extra = 0;
+        for (let i = 0; i < chars.length; i++) {
+          const d = tgt[i] - cur[i];
+          if (Math.abs(d) > 0.003) {
+            cur[i] += d * k;
+            moving = true;
+          } else {
+            cur[i] = tgt[i];
+          }
+          const t = cur[i];
+          chars[i].style.fontVariationSettings =
+            t > 0.003
+              ? `'wdth' ${(REST.wdth + (PEAK.wdth - REST.wdth) * t).toFixed(1)}, 'wght' ${Math.round(REST.wght + (PEAK.wght - REST.wght) * t)}`
+              : '';
+          extra += t * growth[i];
+        }
+        setScale(restWidth / (restWidth + extra));
+        if (!moving) {
+          gsap.ticker.remove(tick);
+          running = false;
+        }
+      };
+      const run = () => {
+        if (running) return;
+        running = true;
+        gsap.ticker.add(tick);
+      };
+
+      mark.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'touch') return;
+        if (!measured) measure();
+        const r = mark.getBoundingClientRect();
+        left = r.left;
+        width = r.width || 1;
+      });
+      mark.addEventListener(
+        'pointermove',
+        (e) => {
+          if (e.pointerType === 'touch' || !measured) return;
+          const fx = (e.clientX - left) / width;
+          for (let i = 0; i < chars.length; i++) {
+            const d = (fx - centres[i]) / SIGMA;
+            tgt[i] = Math.exp(-0.5 * d * d);
+          }
+          run();
+        },
+        { passive: true },
+      );
+      mark.addEventListener('pointerleave', () => {
+        tgt.fill(0);
+        if (measured) run();
+      });
+    };
+
+    /* ------------------------------------------------------------- motion */
+
+    onReady(() => {
+      fit();
+      guard();
+      ScrollTrigger.addEventListener('refreshInit', guard);
+      if (reduced) return;
+      if (finePointer) initSwell();
+
+      const cols = foot.querySelectorAll('[data-foot-col]');
+      const metaRule = foot.querySelector('.foot__meta [data-foot-rule]');
+      const specRule = foot.querySelector('.foot__spec [data-foot-rule]');
+      const say = foot.querySelector('[data-foot-say]');
+      const meta = foot.querySelector('.foot__meta');
+
+      gsap.matchMedia().add({ curtain: CURTAIN, always: '(min-width: 0px)' }, (ctx) => {
+        const curtain = !!ctx.conditions?.curtain && !foot.classList.contains('is-flow');
+        // On a page too short to scroll the footer is already in view: skip the scrub.
+        const edgeTop = edge.getBoundingClientRect().top + window.scrollY;
+
+        if (curtain && edgeTop > window.innerHeight * 1.2) {
+          // Scrubbed to the curtain: progress 0 = edge at the viewport bottom, 1 = end of page.
+          gsap
+            .timeline({
+              defaults: { ease: 'power2.out' },
+              scrollTrigger: { trigger: edge, start: 'top bottom', end: 'max', scrub: 0.5, refreshPriority: -1 },
+            })
+            // Positions follow the layout bottom-up: wordmark, spec sheet, statement, meta row.
+            .from(chars, { yPercent: 104, duration: 0.3, stagger: 0.025 }, 0.02)
+            .from(specRule, { scaleX: 0, duration: 0.28, ease: 'power2.inOut' }, 0.34)
+            .from(cols, { autoAlpha: 0, y: 28, duration: 0.2, stagger: 0.035 }, 0.4)
+            .from(say, { autoAlpha: 0, y: 44, duration: 0.22 }, 0.72)
+            .from(meta, { autoAlpha: 0, duration: 0.12 }, 0.84)
+            .from(metaRule, { scaleX: 0, duration: 0.14, ease: 'power2.inOut' }, 0.84)
+            .to({}, { duration: 0.02 });
+        } else {
+          gsap.from(chars, {
+            yPercent: 104,
+            duration: 1.1,
+            stagger: 0.04,
+            scrollTrigger: { trigger: mark, start: 'top 98%', once: true, refreshPriority: -1 },
+          });
+        }
+      });
+    });
+
+    // A late webfont swap would change the measured ratio.
+    document.fonts?.ready.then(fit);
+  }
+</script>

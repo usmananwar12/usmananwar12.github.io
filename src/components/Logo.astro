@@ -1,40 +1,43 @@
 ---
+/**
+ * "UA" monogram. The U is intact (build); the A has no crossbar, only a
+ * diagonal cut where the auditor's pen went through it (break). In BREAK mode
+ * the cut-off cap slips along the cut.
+ *
+ * One colour (`currentColor`), three plain paths on a 32x32 viewBox, so the
+ * same geometry can be reused for the favicon.
+ */
 interface Props {
   size?: number;
+  class?: string;
 }
-const { size = 28 } = Astro.props;
+const { size = 28, class: className } = Astro.props;
 ---
 
-<svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" class="logo-svg">
-  <defs>
-    <linearGradient id="logo-grad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2dffc4" />
-      <stop offset="55%" stop-color="#38d9ff" />
-      <stop offset="100%" stop-color="#8b5cf6" />
-    </linearGradient>
-    <linearGradient id="logo-bg" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0d152a" />
-      <stop offset="100%" stop-color="#060913" />
-    </linearGradient>
-  </defs>
-  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="9" fill="url(#logo-bg)" stroke="url(#logo-grad)" stroke-opacity="0.55" stroke-width="1.2" />
-  <path
-    d="M10 9.5v7.5a6 6 0 0 0 12 0V9.5"
-    fill="none"
-    stroke="#f3f6fc"
-    stroke-width="2.4"
-    stroke-linecap="round"
-  />
-  <circle cx="22" cy="9.5" r="2.6" fill="#2dffc4" />
+<svg
+  class:list={['logo', className]}
+  width={size}
+  height={size}
+  viewBox="0 0 32 32"
+  fill="currentColor"
+  aria-hidden="true"
+  focusable="false"
+>
+  <path class="logo__u" d="M2 4h4.6v17.75a1.65 1.65 0 0 0 3.3 0V4h4.6v17.75a6.25 6.25 0 0 1-12.5 0z"></path>
+  <path class="logo__cap" d="M21.3 4h4.4l1.78 9.96-8.81 4.74z"></path>
+  <path class="logo__feet" d="M17 28l1.11-6.2 5.09-2.74L21.6 28zM25.4 28l-1.65-9.23 4.19-2.26L30 28z"></path>
 </svg>
 
 <style>
-  .logo-svg {
-    filter: drop-shadow(0 0 10px rgb(var(--accent-rgb) / 0.35));
-    transition: transform 0.35s var(--spring), filter 0.35s var(--ease);
+  .logo {
+    flex: none;
+    overflow: visible;
   }
-  :global(.brand:hover) .logo-svg {
-    transform: rotate(-6deg) scale(1.06);
-    filter: drop-shadow(0 0 14px rgb(var(--accent-rgb) / 0.65));
+  .logo__cap {
+    transition: transform 0.6s var(--ease-back);
+  }
+  /* The slip runs along the cut (slope of the slash), so the gap stays even. */
+  :global(:root[data-mode='break']) .logo__cap {
+    transform: translate(1.5px, -0.8px);
   }
 </style>

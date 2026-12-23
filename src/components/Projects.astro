@@ -1,348 +1,1185 @@
 ---
-import SectionHead from './SectionHead.astro';
+/**
+ * (03) Selected Work: a pinned horizontal reel.
+ *
+ * Desktop with motion: the section pins and vertical scroll drives a track of
+ * full-height panels (title, one per project, end). Everywhere else the same
+ * panels simply stack. There are no screenshots, so every project gets a
+ * generated line figure instead (see ./work/Figure.astro).
+ *
+ * The layout is driven by the `projects` array: add an entry and the reel, the
+ * index list, the counters and the progress ticks all grow with it.
+ */
+import Annotate from './Annotate.astro';
 import Icon from './Icon.astro';
-import ChainIcon from './ChainIcon.astro';
+import Figure from './work/Figure.astro';
 import { projects } from '@/data/projects';
-import { links, clean } from '@/data/site';
+import { links, clean, handle } from '@/data/site';
 
-type IconName = 'liquidity' | 'starknet' | 'network' | 'vault' | 'terminal' | 'identity' | 'cube';
+const pad = (n: number) => String(n).padStart(2, '0');
+const total = projects.length;
 
-const visualMeta: Record<string, { icon: IconName; accent: string; category: 'defi' | 'security' }> = {
-  PayMate: { icon: 'liquidity', accent: '#2dffc4', category: 'defi' },
-  CredMate: { icon: 'starknet', accent: '#a78bfa', category: 'defi' },
-  'DeFa Marketplace': { icon: 'network', accent: '#38d9ff', category: 'defi' },
-  'Private RWA & Lending': { icon: 'vault', accent: '#60a5fa', category: 'defi' },
-  ChainSec: { icon: 'terminal', accent: '#f97316', category: 'security' },
-  DeKYC: { icon: 'identity', accent: '#c084fc', category: 'security' },
+/** Long names are set on two balanced lines so they can stay poster sized. */
+function nameLines(name: string): string[] {
+  const words = name.split(' ');
+  if (name.length <= 10 || words.length < 2) return [name];
+  let best = [name];
+  let bestLen = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const a = words.slice(0, i).join(' ');
+    const b = words.slice(i).join(' ');
+    const len = Math.max(a.length, b.length);
+    if (len < bestLen) {
+      bestLen = len;
+      best = [a, b];
+    }
+  }
+  return best;
+}
+
+/** Red-pen marks on tagline wording. Skipped silently if the wording changes. */
+interface Mark {
+  match: string;
+  kind: 'circle' | 'underline' | 'box' | 'strike';
+  note: string;
+  pos?: 'above' | 'below' | 'left' | 'right';
+  rot?: number;
+}
+const marks: Record<string, Mark> = {
+  CredMate: { match: 'verification', kind: 'underline', note: 'verified by whom?', pos: 'above', rot: -3 },
+  'Private RWA & Lending': { match: 'Privacy-focused', kind: 'circle', note: 'private from whom?', pos: 'above' },
+  ChainSec: { match: 'AI agents', kind: 'circle', note: 'who audits the agent?', pos: 'right', rot: -5 },
 };
 
-const filters = [
-  { id: 'all', label: 'All Protocols', count: projects.length },
-  {
-    id: 'defi',
-    label: 'PayFi · DeFi · RWA',
-    count: projects.filter((p) => (visualMeta[p.name]?.category ?? 'defi') === 'defi').length,
-  },
-  {
-    id: 'security',
-    label: 'Security · Identity',
-    count: projects.filter((p) => visualMeta[p.name]?.category === 'security').length,
-  },
-];
+const items = projects.map((p, i) => {
+  const lines = nameLines(p.name);
+  const mark = marks[p.name];
+  const at = mark ? p.tagline.indexOf(mark.match) : -1;
+  return {
+    ...p,
+    n: pad(i + 1),
+    lines,
+    chars: Math.max(4, ...lines.map((l) => l.length)),
+    hit:
+      mark && at >= 0
+        ? { mark, before: p.tagline.slice(0, at), after: p.tagline.slice(at + mark.match.length) }
+        : null,
+  };
+});
 ---
 
-<section id="work" class="section" aria-labelledby="work-title">
-  <div class="container">
-    <SectionHead index="03" label="Selected Work" id="work-title">
-      Protocols and products <span class="dim">I've helped build.</span>
-    </SectionHead>
+<section id="work" class="work" aria-labelledby="work-title" data-work>
+  <div class="work__pin" data-work-pin>
+    <div class="work__track" data-work-track>
+      <!-- 0. Title panel -->
+      <header class="wpanel wpanel--title" data-work-panel data-io>
+        <div class="wpanel__in wtitle">
+          <p class="wmeta label">
+            <span class="acc">(03)</span>
+            <span>Selected Work</span>
+            <span class="rule" data-in="line" aria-hidden="true"></span>
+            <span><span data-count={total} data-pad="2">{pad(total)}</span> projects</span>
+          </p>
 
-    <div class="filter-bar" role="tablist" aria-label="Filter projects" data-reveal>
-      {
-        filters.map((f, idx) => (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={idx === 0 ? 'true' : 'false'}
-            class:list={['filter-btn mono', { active: idx === 0 }]}
-            data-project-filter={f.id}
-          >
-            <span>{f.label}</span>
-            <span class="f-count">{f.count}</span>
-          </button>
-        ))
-      }
-    </div>
+          <h2 class="wtitle__h display" id="work-title">
+            <span class="wl" style="--l:0"><span class="wl__in">Protocols &amp; </span></span>
+            <span class="wl" style="--l:1"
+              ><span class="wl__in">products <span class="out">I&rsquo;ve</span> </span></span
+            >
+            <span class="wl" style="--l:2"
+              ><span class="wl__in"
+                ><span class="out"
+                  ><Annotate
+                    kind="circle"
+                    note="define 'helped'"
+                    pos="above"
+                    rot={-5}
+                    delay={900}
+                    style="--ann-size:clamp(24px, 3.2vw, 50px); --ann-w:clamp(3px, 0.4vw, 6px)">helped</Annotate
+                  > build.</span
+                ></span
+              ></span
+            >
+          </h2>
 
-    <ul class="project-grid" data-project-grid>
-      {
-        projects.map((p, i) => {
-          const Tag = p.href ? 'a' : 'div';
-          const meta = visualMeta[p.name] ?? { icon: 'cube' as const, accent: '#2dffc4', category: 'defi' };
-          return (
-            <li data-reveal data-category={meta.category} style={`--d:${i % 4}`}>
-              <Tag
-                class:list={['p-card glass-card spotlight', { linked: !!p.href, 'beam-card': !!p.href }]}
-                data-tilt="4"
-                style={`--card-accent:${meta.accent}`}
-                {...(p.href ? { href: p.href, target: '_blank', rel: 'noopener noreferrer' } : {})}
-              >
-                <div class="card-glow" aria-hidden="true"></div>
+          <p class="wcue label" aria-hidden="true" data-in style="--i:6">
+            <span>Scroll</span><span class="wcue__line"></span><span>&rarr;</span>
+          </p>
 
-                <header class="card-top">
-                  <div class="icon-wrap">
-                    <ChainIcon name={meta.icon} size={20} />
-                  </div>
-                  <div class="meta-right">
-                    <span class="mono context">{p.context}</span>
-                    <span class="mono idx">0x{String(i + 1).padStart(2, '0')}</span>
-                  </div>
-                </header>
+          <ol class="wtoc" aria-label="Projects in this section" style={`--rows:${Math.ceil(total / 2)}`}>
+            {
+              items.map((p, i) => (
+                <li data-in style={`--i:${3 + i}`}>
+                  <a class="wtoc__a" href={`#work-${p.n}`} data-work-jump={i}>
+                    <span class="wtoc__i label">{p.n}</span>
+                    <span class="roll" data-text={p.name}>
+                      <span>{p.name}</span>
+                    </span>
+                    <span class="wtoc__go" aria-hidden="true">
+                      &rarr;
+                    </span>
+                  </a>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+      </header>
 
-                <div class="card-body">
-                  <div class="title-row">
-                    <h3>{p.name}</h3>
-                    {p.href && (
-                      <span class="launch" aria-hidden="true">
-                        <Icon name="arrow-up-right" size={16} />
+      <!-- 1…n. One panel per project -->
+      <ol class="work__list">
+        {
+          items.map((p, i) => (
+            <li
+              class:list={['wpanel', 'wpanel--project', { 'wpanel--linked': !!p.href }]}
+              id={`work-${p.n}`}
+              data-work-panel
+              data-work-project
+              data-name={p.name}
+            >
+              <article class="wpanel__in wproj" data-io>
+                <p class="wmeta label">
+                  <span>
+                    <span class="acc">{p.n}</span> / {pad(total)}
+                  </span>
+                  <span>{p.context}</span>
+                  <span class="rule" data-in="line" aria-hidden="true" />
+                  {p.href && (
+                    <span class="wmeta__pub">
+                      <span class="blip" aria-hidden="true" />
+                      Public repo
+                    </span>
+                  )}
+                </p>
+
+                <div class="wtext">
+                  <span class="wnum display" aria-hidden="true">
+                    <span class="wnum__in">{p.n}</span>
+                  </span>
+
+                  <h3 class="wname display" style={`--chars:${p.chars}`}>
+                    {p.lines.map((line, l) => (
+                      <span class="wl" style={`--l:${l}`}>
+                        <span class="wl__in">{line} </span>
                       </span>
-                    )}
-                  </div>
-                  <p class="tagline">{p.tagline}</p>
-                  <p class="desc">{p.description}</p>
-                </div>
+                    ))}
+                  </h3>
 
-                <footer class="card-foot">
-                  <ul class="tags" aria-label="Tags">
+                  <p class="wlede lede" data-in style="--i:2">
+                    {p.hit ? (
+                      <>
+                        {p.hit.before}
+                        <Annotate kind={p.hit.mark.kind} note={p.hit.mark.note} pos={p.hit.mark.pos} rot={p.hit.mark.rot}>
+                          {p.hit.mark.match}
+                        </Annotate>
+                        {p.hit.after}
+                      </>
+                    ) : (
+                      p.tagline
+                    )}
+                  </p>
+
+                  <p class="wdesc body" data-in style="--i:3">
+                    {p.description}
+                  </p>
+
+                  <ul class="wtags label" aria-label="Tags" data-in style="--i:4">
                     {p.tags.map((t) => (
-                      <li class="pill">{t}</li>
+                      <li>{t}</li>
                     ))}
                   </ul>
-                </footer>
-              </Tag>
-            </li>
-          );
-        })
-      }
-    </ul>
 
-    <p class="more" data-reveal>
-      <a href={clean(links.github)} target="_blank" rel="noopener noreferrer" class="btn btn-ghost" data-magnetic>
-        <Icon name="github" size={16} />
-        More on GitHub <Icon name="arrow-up-right" />
-      </a>
-    </p>
+                  {p.href && (
+                    <p class="wcta" data-in style="--i:5" aria-hidden="true">
+                      <span class="btn btn--sm">
+                        View on GitHub <Icon name="arrow-up-right" />
+                      </span>
+                    </p>
+                  )}
+                </div>
+
+                <Figure name={p.name} number={`3.${i + 1}`} />
+              </article>
+
+              {p.href && (
+                <a
+                  class="wlink"
+                  href={p.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-cursor="OPEN"
+                  draggable="false"
+                  aria-label={`${p.name}: view on GitHub (opens in a new tab)`}
+                />
+              )}
+            </li>
+          ))
+        }
+      </ol>
+
+      <!-- End panel -->
+      <div class="wpanel wpanel--end" data-work-panel data-io>
+        <div class="wpanel__in wend">
+          <p class="wmeta label">
+            <span class="acc">(&rarr;)</span>
+            <span>More work</span>
+            <span class="rule" data-in="line" aria-hidden="true"></span>
+          </p>
+
+          <div class="wend__more">
+            <p class="h-lg" data-in style="--i:1">More on <span class="out">GitHub</span></p>
+            <p data-in style="--i:2">
+              <a class="btn" href={clean(links.github)} target="_blank" rel="noopener noreferrer" data-magnetic>
+                <Icon name="github" size={14} />
+                {handle(links.github)}
+                <Icon name="arrow-up-right" />
+              </a>
+            </p>
+            <Annotate
+              kind="note"
+              note="read the code, not the copy"
+              rot={-3}
+              style="left:0; top:calc(100% - 26px); --ann-max:24ch"
+            />
+          </div>
+
+          <button type="button" class="wnext" data-work-next data-cursor="NEXT" data-in style="--i:3">
+            <span class="wnext__word display out">Next</span>
+            <span class="wnext__side">
+              <svg class="wnext__arrow" viewBox="0 0 40 96" fill="none" aria-hidden="true">
+                <path d="M20 2V92M4 76l16 16 16-16" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"
+                ></path>
+              </svg>
+              <span class="label">Keep scrolling</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reel furniture: only shown while the section runs as a pinned reel -->
+    <div class="whud" aria-hidden="true">
+      <div class="whud__bar">
+        <span class="whud__fill" data-work-fill></span>
+        {items.map(() => <i class="whud__tick" data-work-tick />)}
+      </div>
+      <div class="whud__row">
+        <p class="whud__count">
+          <span class="whud__cur">
+            <span class="whud__strip" data-work-strip>
+              {Array.from({ length: total + 1 }, (_, n) => <span>{pad(n)}</span>)}
+            </span>
+          </span>
+          <span class="whud__of">/ {pad(total)}</span>
+        </p>
+        <p class="whud__name label" data-work-name data-idle="Selected work">Selected work</p>
+        <p class="whud__hint label">Scroll or drag <span class="acc">&rarr;</span></p>
+      </div>
+    </div>
   </div>
 </section>
 
 <style>
-  .filter-bar {
+  .work {
+    position: relative;
+    --hud-h: 76px;
+    /* Width of one project panel in the reel. */
+    --pw: max(82vw, 860px);
+    /* Size of the giant index numeral. */
+    --num: clamp(132px, 42vw, 280px);
+    /* Width the project name has to fit into. */
+    --fit: calc(100vw - 2 * var(--gutter));
+  }
+  .work__pin,
+  .work__track {
+    position: relative;
+  }
+
+  /* ------------------------------------------------------------ panels */
+
+  .wpanel {
+    position: relative;
+    padding: clamp(56px, 13vw, 120px) var(--gutter);
+    border-top: 1px solid var(--line);
+  }
+  .wpanel--title {
+    padding-top: var(--section-y);
+    border-top: 0;
+  }
+  /* Panels are focused by script after an index jump; they are targets, not controls. */
+  .wpanel:focus {
+    outline: none;
+  }
+
+  .wmeta {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 28px;
+    align-items: center;
+    gap: 8px 14px;
+    color: var(--dim);
   }
-  .filter-btn {
+  .wmeta .rule {
+    flex: 1 1 24px;
+    min-width: 24px;
+  }
+  .wmeta__pub {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    height: 36px;
-    padding: 0 14px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: rgb(var(--tint) / 0.03);
-    backdrop-filter: blur(10px);
-    color: var(--fg-muted);
-    font-size: 12px;
-    cursor: pointer;
-    transition:
-      color 0.25s var(--ease),
-      border-color 0.25s var(--ease),
-      background 0.25s var(--ease),
-      transform 0.25s var(--spring),
-      box-shadow 0.25s var(--ease);
-  }
-  .filter-btn:hover {
     color: var(--fg);
-    border-color: rgb(var(--accent-rgb) / 0.35);
-    transform: translateY(-1px);
-  }
-  .filter-btn.active {
-    color: var(--accent-text);
-    border-color: rgb(var(--accent-rgb) / 0.5);
-    background: rgb(var(--accent-rgb) / 0.12);
-    box-shadow: 0 0 22px -8px rgb(var(--accent-rgb) / 0.65);
-  }
-  .f-count {
-    font-size: 10.5px;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: rgb(var(--tint) / 0.08);
-    color: inherit;
   }
 
-  .project-grid {
+  /* Masked line used by the headline and the project names. */
+  .wl {
+    display: block;
+    padding-block: 0.1em;
+    margin-block: -0.1em;
+  }
+  .wl__in {
+    display: block;
+  }
+
+  /* ------------------------------------------------------- title panel */
+
+  .wtitle {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
+    gap: clamp(28px, 6vw, 48px);
   }
-  .project-grid > li {
-    display: flex;
-    transition: opacity 0.3s var(--ease), transform 0.3s var(--ease);
+  .wtitle__h {
+    font-size: 15.5vw;
+    line-height: 0.84;
   }
-  .project-grid > li.is-hidden {
+
+  .wcue {
     display: none;
   }
 
-  .p-card {
+  .wtoc {
+    display: grid;
+    border-top: 1px solid var(--line);
+  }
+  .wtoc__a {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 15px;
+    font-weight: 520;
+    line-height: 1.3;
+  }
+  .wtoc__i {
+    color: var(--accent);
+  }
+  .wtoc__go {
+    margin-left: auto;
+    font: 420 11px/1 var(--font-mono);
+    color: var(--faint);
+    transform: rotate(90deg);
+    transition:
+      translate 0.45s var(--ease),
+      color 0.3s ease;
+  }
+  @media (hover: hover) {
+    .wtoc__a:hover .wtoc__go {
+      color: var(--accent);
+      translate: 0 3px;
+    }
+  }
+
+  /* ----------------------------------------------------- project panel */
+
+  .wproj {
+    display: grid;
+    gap: clamp(28px, 6vw, 44px);
+  }
+
+  .wtext {
+    position: relative;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    width: 100%;
-    padding: clamp(22px, 3vw, 30px);
-    border-radius: 20px;
-    overflow: hidden;
+    align-items: flex-start;
+    gap: clamp(14px, 2.2vh, 24px);
+    min-width: 0;
+    /* The name starts part-way down the numeral so the two overlap. */
+    padding-top: calc(var(--num) * 0.34);
   }
-  .p-card > *:not(.card-glow) {
+  .wtext > * {
     position: relative;
     z-index: 1;
   }
 
-  .card-glow {
+  .wnum {
     position: absolute;
-    top: -60px;
-    right: -60px;
-    width: 220px;
-    height: 220px;
-    border-radius: 50%;
-    background: radial-gradient(circle, color-mix(in srgb, var(--card-accent) 22%, transparent), transparent 68%);
-    pointer-events: none;
-    opacity: 0.55;
-    transition: opacity 0.35s var(--ease), transform 0.45s var(--ease);
+    top: 0;
+    right: 0;
     z-index: 0;
+    font-size: var(--num);
+    line-height: 0.8;
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--line-strong);
+    pointer-events: none;
+    user-select: none;
+    transition: -webkit-text-stroke-color 0.6s var(--ease);
   }
-  .p-card:hover .card-glow {
-    opacity: 1;
-    transform: scale(1.22);
+  @supports not (-webkit-text-stroke: 1px black) {
+    .wnum {
+      color: var(--line);
+    }
   }
-  .p-card:hover {
-    border-color: color-mix(in srgb, var(--card-accent) 48%, transparent);
-    box-shadow:
-      var(--card-shadow),
-      0 18px 42px -22px color-mix(in srgb, var(--card-accent) 42%, transparent);
+  .wnum__in {
+    display: block;
+    transform-origin: 50% 100%;
   }
-
-  .card-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 22px;
-  }
-  .icon-wrap {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 13px;
-    border: 1px solid color-mix(in srgb, var(--card-accent) 38%, transparent);
-    background: color-mix(in srgb, var(--card-accent) 12%, transparent);
-    color: var(--card-accent);
-    box-shadow: 0 0 24px -8px var(--card-accent);
-    transition: transform 0.32s var(--spring);
-  }
-  .p-card:hover .icon-wrap {
-    transform: scale(1.08) rotate(-5deg);
+  .wpanel.is-current .wnum {
+    -webkit-text-stroke-color: var(--accent);
   }
 
-  .meta-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .context {
-    font-size: 11px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: rgb(var(--tint) / 0.03);
-    color: var(--fg-muted);
-  }
-  .idx {
-    font-size: 11.5px;
-    color: var(--card-accent);
-    opacity: 0.85;
+  /* --chars is the longest line of the name; 0.5em is a safe average glyph width at this width/weight. */
+  .wname {
+    max-width: 100%;
+    font-size: min(calc(var(--fit) / (var(--chars) * 0.5)), 23vw);
+    line-height: 0.84;
+    transition: font-weight 1s var(--ease);
   }
 
-  .card-body {
-    flex: 1;
-  }
-  .title-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  h3 {
-    font-size: clamp(21px, 2.4vw, 26px);
-    font-weight: 600;
-    letter-spacing: -0.035em;
-    line-height: 1.2;
-  }
-  .launch {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--card-accent) 45%, transparent);
-    background: color-mix(in srgb, var(--card-accent) 12%, transparent);
-    color: var(--card-accent);
-    flex: none;
-    transition: transform 0.3s var(--spring), background 0.25s var(--ease);
-  }
-  .p-card:hover .launch {
-    transform: translate(2px, -2px) scale(1.06);
-    background: color-mix(in srgb, var(--card-accent) 22%, transparent);
+  .wdesc {
+    max-width: 56ch;
   }
 
-  .tagline {
-    margin-top: 6px;
-    font-size: 14.5px;
-    font-weight: 500;
-    color: var(--card-accent);
-    opacity: 0.9;
-  }
-  :root[data-theme='light'] .tagline {
-    color: var(--fg-muted);
-  }
-
-  .desc {
-    margin-top: 14px;
-    color: var(--fg-muted);
-    font-size: 15px;
-    line-height: 1.66;
-  }
-
-  .card-foot {
-    margin-top: 24px;
-    padding-top: 18px;
-    border-top: 1px dashed var(--line);
-  }
-  .tags {
+  .wtags {
     display: flex;
     flex-wrap: wrap;
-    gap: 7px;
+    row-gap: 6px;
+    color: var(--dim);
+  }
+  .wtags li {
+    white-space: nowrap;
+  }
+  .wtags li + li::before {
+    content: '/';
+    margin-inline: 10px;
+    color: var(--accent);
   }
 
-  .more {
-    margin-top: 34px;
+  .wcta {
+    margin-top: 4px;
   }
 
-  @media (max-width: 820px) {
-    .project-grid {
-      grid-template-columns: minmax(0, 1fr);
+  /* Linked projects: one link covers the whole panel. */
+  .wlink {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+  }
+  .wlink:focus-visible {
+    outline-offset: -8px;
+  }
+  .wpanel--linked:focus-within .btn {
+    color: var(--on-accent);
+    border-color: var(--accent);
+  }
+  .wpanel--linked:focus-within .btn::before {
+    transform: none;
+  }
+  @media (hover: hover) {
+    .wpanel--linked:hover .btn {
+      color: var(--on-accent);
+      border-color: var(--accent);
     }
+    .wpanel--linked:hover .btn::before {
+      transform: none;
+    }
+    .wpanel--linked:hover .btn :global(svg) {
+      transform: translate(3px, -3px);
+    }
+    .wpanel--linked:hover .wname {
+      font-weight: 540;
+    }
+  }
+
+  /* --------------------------------------------------------- end panel */
+
+  .wend {
+    display: grid;
+    gap: clamp(36px, 8vw, 64px);
+  }
+  .wend__more {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 22px;
+    padding-bottom: 64px;
+  }
+
+  .wnext {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-self: start;
+    gap: clamp(14px, 3vw, 36px);
+    text-align: left;
+  }
+  .wnext[hidden] {
+    display: none;
+  }
+  .wnext__word {
+    display: block;
+    font-size: clamp(5rem, 26vw, 13rem);
+    line-height: 0.8;
+    transition:
+      color 0.5s var(--ease),
+      -webkit-text-stroke-color 0.5s var(--ease);
+  }
+  .wnext__side {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    color: var(--dim);
+  }
+  .wnext__arrow {
+    width: clamp(20px, 4.6vw, 38px);
+    height: auto;
+    color: var(--accent);
+  }
+  .wnext:focus-visible .wnext__word {
+    color: var(--accent);
+    -webkit-text-stroke-color: var(--accent);
+  }
+  @media (hover: hover) {
+    .wnext:hover .wnext__word {
+      color: var(--accent);
+      -webkit-text-stroke-color: var(--accent);
+    }
+  }
+  .wpanel--end.is-live .wnext__arrow {
+    animation: work-bob 1.8s var(--ease-inout) infinite alternate;
+  }
+  @keyframes work-bob {
+    to {
+      transform: translateY(18%);
+    }
+  }
+
+  /* --------------------------------------------------------------- hud */
+
+  .whud {
+    display: none;
+  }
+
+  /* ------------------------------------------- reveals (script-armed) */
+
+  .work.is-armed [data-io] [data-in] {
+    transition:
+      opacity 0.9s var(--ease) calc(var(--i, 0) * 70ms + 80ms),
+      transform 1.1s var(--ease) calc(var(--i, 0) * 70ms + 80ms);
+  }
+  .work.is-armed [data-io]:not(.is-in) [data-in] {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  .work.is-armed [data-io] [data-in='line'] {
+    transition: transform 1.4s var(--ease-inout);
+  }
+  .work.is-armed [data-io]:not(.is-in) [data-in='line'] {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  /* The mask comes off once the lines have risen, so red-pen ink is never clipped. */
+  .work.is-armed [data-io]:not(.is-settled) .wl {
+    overflow: hidden;
+  }
+  .work.is-armed [data-io] .wl__in {
+    transition: transform 1.2s var(--ease) calc(var(--l, 0) * 90ms);
+  }
+  .work.is-armed [data-io]:not(.is-in) .wl__in {
+    transform: translateY(118%);
+  }
+  /* Names ink in from a hairline weight to full poster weight. */
+  .work.is-armed [data-io]:not(.is-in) .wname {
+    font-weight: 260;
+  }
+  .work.is-armed [data-io] .wnum {
+    transition:
+      opacity 1.2s ease 0.15s,
+      -webkit-text-stroke-color 0.6s var(--ease);
+  }
+  .work.is-armed [data-io]:not(.is-in) .wnum {
+    opacity: 0;
+  }
+
+  /* Phones: keep the ink, drop remarks that could run off the edge. */
+  @media (max-width: 520px) {
+    .wlede :global(.ann__note) {
+      display: none;
+    }
+  }
+
+  /* -------------------------------------- stacked layout, 900px and up */
+
+  @media (min-width: 900px) {
+    .work {
+      --num: min(22vw, 300px);
+      --fit: calc((100vw - 2 * var(--gutter) - 3vw) * 0.44);
+    }
+    .wtitle__h {
+      font-size: 11.5vw;
+    }
+    .wtoc {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 28px;
+    }
+    .wproj {
+      grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+      column-gap: clamp(24px, 3vw, 56px);
+      align-items: start;
+    }
+    .wmeta {
+      grid-column: 1 / -1;
+    }
+    .wname {
+      font-size: min(calc(var(--fit) / (var(--chars) * 0.5)), 12vw);
+    }
+  }
+
+  /* ------------------------------------------------ the pinned reel */
+
+  .work.is-reel {
+    --num: min(40vh, 22vw);
+    --fit: calc((var(--pw) - 2 * var(--gutter) - 3vw) * 0.44);
+  }
+  .is-reel .work__pin {
+    height: 100vh;
+    overflow: hidden;
+    overflow: clip;
+  }
+  .is-reel .work__track {
+    display: flex;
+    width: max-content;
+    height: 100%;
+    will-change: transform;
+  }
+  .is-reel .work__list {
+    display: flex;
+    flex: none;
+    height: 100%;
+  }
+  .is-reel .wpanel {
+    flex: none;
+    height: 100%;
+    padding: calc(var(--header-h) + 22px) var(--gutter) calc(var(--hud-h) + 24px);
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+  .is-reel .wpanel--title {
+    width: 78vw;
+    border-left: 0;
+  }
+  .is-reel .wpanel--project {
+    width: var(--pw);
+  }
+  .is-reel .wpanel--end {
+    width: max(62vw, 720px);
+  }
+  .is-reel .wpanel__in {
+    height: 100%;
+  }
+
+  .is-reel .wtitle {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: clamp(16px, 3vh, 28px) 28px;
+  }
+  .is-reel .wtitle .wmeta {
+    grid-column: 1 / -1;
+  }
+  .is-reel .wcue {
+    grid-area: 2 / 1;
+    align-self: end;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--dim);
+  }
+  .wcue__line {
+    width: clamp(48px, 7vw, 120px);
+    height: 1px;
+    background: currentColor;
+    transform-origin: 0 50%;
+  }
+  .wpanel--title.is-live .wcue__line {
+    animation: work-cue 2.4s var(--ease-inout) infinite;
+  }
+  @keyframes work-cue {
+    0% {
+      transform: scaleX(0);
+      transform-origin: 0 50%;
+    }
+    50% {
+      transform: scaleX(1);
+      transform-origin: 0 50%;
+    }
+    50.01% {
+      transform: scaleX(1);
+      transform-origin: 100% 50%;
+    }
+    100% {
+      transform: scaleX(0);
+      transform-origin: 100% 50%;
+    }
+  }
+  .is-reel .wtoc {
+    grid-area: 2 / 2;
+    width: min(46vw, 520px);
+    grid-template-columns: none;
+    grid-template-rows: repeat(var(--rows, 3), auto);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .is-reel .wtoc__a {
+    padding: 8px 0;
+  }
+  .is-reel .wtoc__go {
+    transform: none;
+  }
+  @media (hover: hover) {
+    .is-reel .wtoc__a:hover .wtoc__go {
+      translate: 4px 0;
+    }
+  }
+  .is-reel .wtitle__h {
+    grid-area: 3 / 1 / 4 / -1;
+    align-self: end;
+    font-size: min(12.4vw, 20vh);
+  }
+
+  .is-reel .wproj {
+    grid-template-rows: auto minmax(0, 1fr);
+    row-gap: clamp(16px, 3vh, 28px);
+    align-items: stretch;
+  }
+  .is-reel .wtext {
+    justify-content: flex-end;
+    min-height: 0;
+    padding-top: 0;
+  }
+  .is-reel .wname {
+    font-size: min(calc(var(--fit) / (var(--chars) * 0.5)), 20vh, 12vw);
+  }
+  .is-reel .wlede {
+    font-size: min(clamp(1.25rem, 2.05vw, 2rem), 3.7vh);
+  }
+
+  .is-reel .wend {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: clamp(16px, 3vh, 28px);
+  }
+  .is-reel .wend__more {
+    align-self: start;
+    padding-top: clamp(12px, 4vh, 48px);
+  }
+  .is-reel .wnext__word {
+    font-size: min(34vh, 19vw);
+  }
+
+  .is-reel .whud {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    display: block;
+    height: var(--hud-h);
+    padding-inline: var(--gutter);
+    pointer-events: none;
+  }
+  .whud__bar {
+    position: relative;
+    height: 1px;
+    background: var(--line-strong);
+  }
+  .whud__fill {
+    position: absolute;
+    inset: -1px 0;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+  }
+  .whud__tick {
+    position: absolute;
+    top: -5px;
+    width: 1px;
+    height: 11px;
+    background: var(--line-strong);
+  }
+  .whud__row {
+    display: flex;
+    align-items: center;
+    gap: clamp(16px, 2.4vw, 40px);
+    height: calc(var(--hud-h) - 1px);
+  }
+  .whud__count {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font: 500 clamp(26px, 2.5vw, 38px) / 1 var(--font-mono);
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+  }
+  .whud__cur {
+    display: block;
+    height: 1em;
+    overflow: hidden;
+  }
+  .whud__strip {
+    display: flex;
+    flex-direction: column;
+  }
+  .whud__strip span {
+    display: block;
+    height: 1em;
+    line-height: 1;
+  }
+  .whud__of {
+    font-size: 11px;
+    letter-spacing: 0.09em;
+    color: var(--dim);
+  }
+  .whud__name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .whud__hint {
+    color: var(--dim);
+  }
+
+  /* While the reel is being dragged with the mouse. */
+  .work__pin.is-dragging,
+  .work__pin.is-dragging :global(*) {
+    cursor: grabbing;
+    user-select: none;
   }
 </style>
 
 <script>
-  const filterBtns = document.querySelectorAll<HTMLButtonElement>('[data-project-filter]');
-  const cards = document.querySelectorAll<HTMLLIElement>('[data-project-grid] > li');
+  import { gsap, onReady, lenis, reduced, DESKTOP_MOTION, scramble, scrollTo } from '@/scripts/motion';
 
-  filterBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const target = btn.dataset.projectFilter || 'all';
-      filterBtns.forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle('active', active);
-        b.setAttribute('aria-selected', String(active));
-      });
-      cards.forEach((card) => {
-        const match = target === 'all' || card.dataset.category === target;
-        card.classList.toggle('is-hidden', !match);
-        if (match) card.classList.add('is-in');
-      });
+  const root = document.querySelector<HTMLElement>('[data-work]');
+  if (root) initWork(root);
+
+  function initWork(section: HTMLElement) {
+    const pin = section.querySelector<HTMLElement>('[data-work-pin]');
+    const track = section.querySelector<HTMLElement>('[data-work-track]');
+    if (!pin || !track) return;
+
+    // "NEXT" hands over to whatever section follows this one.
+    const next = section.querySelector<HTMLButtonElement>('[data-work-next]');
+    const after = section.nextElementSibling as HTMLElement | null;
+    if (next) {
+      if (after) next.addEventListener('click', () => scrollTo(after));
+      else next.hidden = true;
+    }
+
+    // Reveals and figure draw-ins. One observer serves the stacked layout and
+    // the reel alike, because it also sees panels that move sideways.
+    if (!reduced && 'IntersectionObserver' in window) {
+      const blocks = Array.from(section.querySelectorAll<HTMLElement>('[data-io]'));
+      section.classList.add('is-armed');
+
+      const reveal = (el: HTMLElement) => {
+        el.classList.add('is-in');
+        // Figures take longer: every stroke has its own delay.
+        window.setTimeout(() => el.classList.add('is-settled'), el.matches('figure') ? 3400 : 1500);
+      };
+
+      const io = new IntersectionObserver(
+        (entries) => {
+          const screen = window.innerWidth * window.innerHeight;
+          for (const entry of entries) {
+            const el = entry.target as HTMLElement;
+            el.classList.toggle('is-live', entry.isIntersecting);
+            if (!entry.isIntersecting || el.classList.contains('is-in')) continue;
+            const r = entry.intersectionRect;
+            if (entry.intersectionRatio >= 0.35 || r.width * r.height >= screen * 0.3) reveal(el);
+          }
+        },
+        { threshold: [0, 0.05, 0.1, 0.15, 0.2, 0.35, 0.5] },
+      );
+      onReady(() => blocks.forEach((el) => io.observe(el)));
+    }
+
+    onReady(() => {
+      gsap.matchMedia().add(`${DESKTOP_MOTION} and (min-height: 600px)`, () => buildReel(section, pin, track));
     });
-  });
+  }
+
+  /** Pin the section and let vertical scroll drive the horizontal track. Returns its own cleanup. */
+  function buildReel(section: HTMLElement, pin: HTMLElement, track: HTMLElement) {
+    const panels = Array.from(track.querySelectorAll<HTMLElement>('[data-work-project]'));
+    const stages = Array.from(track.querySelectorAll<HTMLElement>('[data-work-stage]'));
+    const ticks = Array.from(section.querySelectorAll<HTMLElement>('[data-work-tick]'));
+    const fill = section.querySelector<HTMLElement>('[data-work-fill]');
+    const strip = section.querySelector<HTMLElement>('[data-work-strip]');
+    const nameEl = section.querySelector<HTMLElement>('[data-work-name]');
+    const clamp = gsap.utils.clamp;
+
+    section.classList.add('is-reel');
+    stages.forEach((el) => el.setAttribute('data-cursor', 'DRAG'));
+
+    /* ---- measurements (cached; refreshed with ScrollTrigger) ---- */
+
+    let max = 0;
+    let half = 0;
+    let starts: number[] = [];
+    let current = -1;
+
+    const getMax = () => Math.max(0, track.scrollWidth - pin.clientWidth);
+    const measure = () => {
+      max = getMax();
+      half = pin.clientWidth / 2;
+      starts = panels.map((p) => p.offsetLeft);
+      ticks.forEach((tick, i) => {
+        tick.style.left = `${max && starts[i] !== undefined ? Math.min(1, starts[i] / max) * 100 : 0}%`;
+      });
+    };
+
+    /* ---- furniture ---- */
+
+    const setFill = fill ? (gsap.quickSetter(fill, 'scaleX') as (v: number) => void) : null;
+    const skews = panels
+      .map((p) => p.querySelector<HTMLElement>('.wnum__in'))
+      .filter((el): el is HTMLElement => !!el)
+      .map((el) => gsap.quickTo(el, 'skewX', { duration: 0.5, ease: 'power3.out' }));
+    const relax = gsap.delayedCall(0.14, () => skews.forEach((to) => to(0))).pause();
+
+    const setCurrent = (index: number) => {
+      const first = current === -1;
+      current = index;
+      panels.forEach((p, i) => p.classList.toggle('is-current', i === index - 1));
+      if (strip) {
+        gsap.to(strip, {
+          yPercent: (-index * 100) / (panels.length + 1),
+          duration: first ? 0 : 0.7,
+          ease: 'expo',
+          overwrite: true,
+        });
+      }
+      if (nameEl) {
+        const text = (index > 0 ? panels[index - 1]?.dataset.name : nameEl.dataset.idle) ?? '';
+        nameEl.dataset.scrambleText = text;
+        if (first) nameEl.textContent = text;
+        else scramble(nameEl, 0.45);
+      }
+    };
+
+    const update = (progress: number, velocity: number) => {
+      setFill?.(progress);
+      // The counter rolls over when a panel's leading edge passes mid-screen.
+      const mid = progress * max + half;
+      let index = 0;
+      for (const s of starts) if (s <= mid) index++;
+      if (index !== current) setCurrent(index);
+      // Giant numerals lean into the scroll and settle when it stops.
+      const lean = clamp(-7, 7, velocity / -500);
+      skews.forEach((to) => to(lean));
+      relax.restart(true);
+    };
+
+    /* ---- the reel ---- */
+
+    measure();
+    const reel = gsap.to(track, {
+      x: () => -getMax(),
+      ease: 'none',
+      scrollTrigger: {
+        trigger: pin,
+        pin: true,
+        start: 'top top',
+        // 1px of vertical scroll moves the track 1px sideways.
+        end: () => `+=${getMax()}`,
+        scrub: true,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => update(self.progress, self.getVelocity()),
+        onRefresh: (self) => {
+          measure();
+          update(self.progress, 0);
+        },
+      },
+    });
+    const st = reel.scrollTrigger;
+    update(0, 0);
+
+    // Depth: the numeral trails behind its panel, the figure runs slightly ahead of it.
+    panels.forEach((panel) => {
+      const num = panel.querySelector<HTMLElement>('.wnum');
+      const stage = panel.querySelector<HTMLElement>('[data-work-stage]');
+      const across = {
+        trigger: panel,
+        containerAnimation: reel,
+        start: 'left right',
+        end: 'right left',
+        scrub: true,
+        invalidateOnRefresh: true,
+      };
+      if (num) {
+        gsap.fromTo(
+          num,
+          { x: () => -0.1 * window.innerWidth },
+          { x: () => 0.08 * window.innerWidth, ease: 'none', scrollTrigger: { ...across } },
+        );
+      }
+      if (stage) {
+        gsap.fromTo(
+          stage,
+          { x: () => 0.03 * window.innerWidth },
+          { x: () => -0.03 * window.innerWidth, ease: 'none', scrollTrigger: { ...across } },
+        );
+      }
+    });
+
+    /* ---- getting to a panel: index links, keyboard focus, #hash ---- */
+
+    const scrollToY = (y: number, smooth = false) => {
+      if (lenis) lenis.scrollTo(y, smooth ? { duration: 1.2 } : { immediate: true, force: true });
+      else window.scrollTo(0, y);
+    };
+    const goTo = (panel: HTMLElement, smooth: boolean) => {
+      if (!st) return;
+      scrollToY(st.start + clamp(1, Math.max(1, max), panel.offsetLeft), smooth);
+    };
+
+    let jumping = false;
+    const onJump = (e: MouseEvent) => {
+      const link = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-work-jump]');
+      const panel = link ? panels[Number(link.dataset.workJump)] : undefined;
+      if (!panel) return;
+      // Stops the core's anchor handler, which only knows the vertical position.
+      e.preventDefault();
+      goTo(panel, true);
+      // Move focus along too, so the next Tab continues from the panel that was opened.
+      jumping = true;
+      panel.setAttribute('tabindex', '-1');
+      panel.focus({ preventScroll: true });
+      jumping = false;
+    };
+
+    const onFocus = (e: FocusEvent) => {
+      if (jumping) return;
+      const target = e.target as HTMLElement | null;
+      let keyboard = true;
+      try {
+        keyboard = !!target?.matches(':focus-visible');
+      } catch {}
+      const panel = target?.closest<HTMLElement>('[data-work-panel]');
+      if (keyboard && panel) goTo(panel, false);
+    };
+
+    // Safety net for engines without `overflow: clip`: never let focus scroll the pin itself.
+    const onPinScroll = () => {
+      if (pin.scrollLeft) pin.scrollLeft = 0;
+      if (pin.scrollTop) pin.scrollTop = 0;
+    };
+
+    track.addEventListener('click', onJump);
+    track.addEventListener('focusin', onFocus);
+    pin.addEventListener('scroll', onPinScroll);
+
+    const hashId = decodeURIComponent(window.location.hash.slice(1));
+    const hashPanel = hashId ? panels.find((p) => p.id === hashId) : undefined;
+    // After the core has refreshed every trigger and done its own hash scroll.
+    if (hashPanel) gsap.delayedCall(0.25, () => goTo(hashPanel, false));
+
+    /* ---- drag the reel with the mouse ---- */
+
+    let drag: { x: number; scroll: number; moved: boolean; lastX: number; lastT: number; v: number } | null = null;
+    let swallowClick = false;
+
+    const onDown = (e: PointerEvent) => {
+      if (!st || e.pointerType !== 'mouse' || e.button !== 0) return;
+      const y = window.scrollY;
+      if (y < st.start - 2 || y > st.end + 2) return;
+      const target = e.target as HTMLElement | null;
+      // Leave controls alone, and leave copy selectable.
+      if (!target || target.closest('button, .btn, [data-work-jump], p, h2, h3, ul')) return;
+      drag = { x: e.clientX, scroll: y, moved: false, lastX: e.clientX, lastT: e.timeStamp, v: 0 };
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (!drag || !st) return;
+      const dx = e.clientX - drag.x;
+      if (!drag.moved) {
+        if (Math.abs(dx) < 6) return;
+        drag.moved = true;
+        pin.classList.add('is-dragging');
+        window.getSelection()?.removeAllRanges();
+      }
+      const dt = e.timeStamp - drag.lastT;
+      if (dt > 0) {
+        drag.v = drag.v * 0.4 + ((e.clientX - drag.lastX) / dt) * 0.6;
+        drag.lastX = e.clientX;
+        drag.lastT = e.timeStamp;
+      }
+      scrollToY(clamp(st.start, st.end, drag.scroll - dx));
+    };
+
+    const endDrag = (e: Event, toss: boolean) => {
+      if (!drag) return;
+      const d = drag;
+      drag = null;
+      if (!d.moved) return;
+      pin.classList.remove('is-dragging');
+      swallowClick = true;
+      window.setTimeout(() => (swallowClick = false), 80);
+      if (!toss || !st || !lenis || e.timeStamp - d.lastT > 90) return;
+      // Carry a little momentum (v is px per ms).
+      const carry = clamp(-900, 900, d.v * 380);
+      if (Math.abs(carry) < 24) return;
+      lenis.scrollTo(clamp(st.start, st.end, window.scrollY - carry), {
+        duration: 0.9,
+        easing: (t: number) => 1 - Math.pow(1 - t, 3),
+      });
+    };
+    const onUp = (e: PointerEvent) => endDrag(e, true);
+    const onCancel = (e: Event) => endDrag(e, false);
+
+    // A drag that ends on the panel link must not open it.
+    const onClickCapture = (e: MouseEvent) => {
+      if (!swallowClick) return;
+      swallowClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const onDragStart = (e: DragEvent) => e.preventDefault();
+
+    pin.addEventListener('pointerdown', onDown);
+    pin.addEventListener('click', onClickCapture, true);
+    pin.addEventListener('dragstart', onDragStart);
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('blur', onCancel);
+
+    return () => {
+      relax.kill();
+      track.removeEventListener('click', onJump);
+      track.removeEventListener('focusin', onFocus);
+      pin.removeEventListener('scroll', onPinScroll);
+      pin.removeEventListener('pointerdown', onDown);
+      pin.removeEventListener('click', onClickCapture, true);
+      pin.removeEventListener('dragstart', onDragStart);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('blur', onCancel);
+      pin.classList.remove('is-dragging');
+      section.classList.remove('is-reel');
+      stages.forEach((el) => el.removeAttribute('data-cursor'));
+      panels.forEach((p) => p.classList.remove('is-current'));
+    };
+  }
 </script>

@@ -1,0 +1,47 @@
+---
+/** DeKYC: an identity frame, four sequential gates, then the registry. */
+import { rect, circle, diamond, head, type Stroke } from './shapes';
+
+const gates = ['LIVENESS', 'DOCUMENT FORENSICS', 'OCR VALIDATION', 'FACE MATCH'];
+const gy = gates.map((_, i) => 84 + i * 72);
+
+const strokes: Stroke[] = [
+  // Viewfinder brackets
+  ['M40,118V96H62', 0],
+  ['M166,96H188V118', 1],
+  ['M188,278V300H166', 2],
+  ['M62,300H40V278', 3],
+  // Head and shoulders
+  [circle(114, 172, 30), 4],
+  ['M62,270C62,228 88,214 114,214C140,214 166,228 166,270', 5],
+  // Into the first gate
+  ['M188,198H216V84H238', 7],
+  [head(238, 84, 'r', 5), 8],
+  ...gy.map((y, i): Stroke => [diamond(250, y, 12), 9 + i * 3]),
+  ...gy.slice(0, -1).map((y, i): Stroke => [`M250,${y + 12}V${y + 60}`, 11 + i * 3]),
+  // Out to the registry
+  ['M250,312V362H380', 20],
+  [head(380, 362, 'r', 5), 21],
+  [rect(380, 338, 140, 48), 22],
+  ['M404,338v48', 23, 'd--dim'],
+];
+---
+
+<svg viewBox="0 0 560 420" aria-hidden="true" focusable="false">
+  {strokes.map(([d, o, cls]) => <path class:list={['d', cls]} d={d} pathLength="1" style={`--o:${o}`} />)}
+
+  <path class="scan loop--scan" d="M52,138H176" style="--scan:136px"></path>
+  {gy.map((y, i) => <circle class="dot loop--seq" cx="250" cy={y} r="3.5" style={`--o:${10 + i * 3};--k:${i}`} />)}
+  <rect class="dot" x="387" y="357" width="10" height="10" style="--o:24"></rect>
+
+  <text class="t" x="114" y="328" text-anchor="middle" style="--o:6">IDENTITY</text>
+  {
+    gates.map((label, i) => (
+      <text class="t t--fg" x="276" y={gy[i] + 4} style={`--o:${10 + i * 3}`}>
+        {label}
+      </text>
+    ))
+  }
+  <text class="t t--fg" x="462" y="366" text-anchor="middle" style="--o:24">REGISTRY</text>
+  <text class="t" x="520" y="326" text-anchor="end" style="--o:25">ARBITRUM</text>
+</svg>

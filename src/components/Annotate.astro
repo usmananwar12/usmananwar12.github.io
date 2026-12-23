@@ -1,0 +1,58 @@
+---
+/**
+ * Red-pen annotation. Invisible in BUILD mode; in BREAK mode the ink draws
+ * itself when the mark scrolls into view (handled by scripts/motion.ts).
+ *
+ *   <Annotate kind="strike" note="prove it">battle-tested</Annotate>
+ *   <Annotate kind="circle" note="who can call this?" pos="right">treasury</Annotate>
+ *   <Annotate kind="note" note="M-03: unchecked" style="top:12%; right:4%" />
+ *
+ * kind="note" is a free-standing margin note: give it a positioned ancestor
+ * and place it with `style` (top/left/right/bottom).
+ */
+interface Props {
+  kind?: 'strike' | 'scribble' | 'circle' | 'underline' | 'box' | 'note';
+  /** Handwritten remark shown next to the mark. */
+  note?: string;
+  pos?: 'above' | 'below' | 'left' | 'right';
+  /** Rotation of the note in degrees. */
+  rot?: number;
+  /** Extra delay in ms before this mark draws. */
+  delay?: number;
+  class?: string;
+  style?: string;
+}
+
+const { kind = 'underline', note, pos = 'above', rot = -4, delay = 0, class: className, style } = Astro.props;
+
+const paths: Record<string, string[]> = {
+  strike: ['M1,54 C16,47 30,60 48,51 S82,45 99,53'],
+  scribble: ['M2,62 L14,38 L20,66 L33,34 L40,68 L54,34 L61,66 L74,36 L81,64 L97,40'],
+  underline: ['M1,90 C22,84 44,95 68,88 S92,86 99,90', 'M97,97 C72,100 42,94 6,98'],
+  circle: ['M12,58 C6,24 34,6 60,8 C88,10 100,34 94,60 C88,88 56,98 30,92 C8,86 0,62 10,40 C18,22 36,12 54,12'],
+  box: ['M5,12 C30,8 70,9 96,7 C97,35 95,65 96,93 C65,95 30,94 4,96 C5,68 3,40 5,10'],
+  note: [],
+};
+const ink = paths[kind] ?? [];
+const css = [`--ann-rot:${rot}deg`, style].filter(Boolean).join(';');
+---
+
+<span class:list={['ann', `ann--${kind}`, className]} data-ann data-ann-delay={delay || undefined} style={css}>
+  {kind !== 'note' && <span class="ann__text"><slot /></span>}
+  {
+    ink.length > 0 && (
+      <svg class="ann__ink" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {ink.map((d) => (
+          <path d={d} />
+        ))}
+      </svg>
+    )
+  }
+  {
+    note && (
+      <span class="ann__note" data-pos={kind === 'note' ? undefined : pos} aria-hidden="true">
+        {note}
+      </span>
+    )
+  }
+</span>

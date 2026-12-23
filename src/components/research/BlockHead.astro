@@ -1,0 +1,49 @@
+---
+/**
+ * Small ruled heading for a block inside the Security section:
+ * accent sub-index, a mono label (default slot), a hairline, an optional aside.
+ */
+interface Props {
+  index: string;
+  aside?: string;
+}
+const { index, aside } = Astro.props;
+---
+
+<header class="bh label">
+  <span class="bh__idx">{index}</span>
+  <p class="bh__title"><slot /></p>
+  <span class="rule" data-reveal="line" aria-hidden="true"></span>
+  {aside && <span class="bh__aside">{aside}</span>}
+</header>
+
+<style>
+  .bh {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: clamp(22px, 3vw, 44px);
+    color: var(--dim);
+  }
+  .bh__idx {
+    color: var(--accent);
+  }
+  .bh__title {
+    color: var(--fg);
+    white-space: nowrap;
+  }
+  .bh .rule {
+    flex: 1;
+    min-width: 24px;
+  }
+  .bh__aside {
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 480px) {
+    .bh__aside {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,29 @@
+---
+/** Fallback figure for a project that has no dedicated drawing yet. */
+import { rect, circle, type Stroke } from './shapes';
+
+const corners: [number, number][] = [
+  [160, 90],
+  [400, 90],
+  [400, 330],
+  [160, 330],
+];
+
+const strokes: Stroke[] = [
+  [rect(160, 90, 240, 240), 0],
+  ['M280,60V360', 2, 'd--dim'],
+  ['M130,210H430', 3, 'd--dim'],
+  [circle(280, 210, 84), 5],
+  [circle(280, 210, 40), 8],
+  ...corners.map(([x, y], i): Stroke => [rect(x - 8, y - 8, 16, 16), 10 + i]),
+];
+---
+
+<svg viewBox="0 0 560 420" aria-hidden="true" focusable="false">
+  {strokes.map(([d, o, cls]) => <path class:list={['d', cls]} d={d} pathLength="1" style={`--o:${o}`} />)}
+
+  <circle class="fx dash" cx="280" cy="210" r="112" style="--o:9"></circle>
+  <g class="loop--spin" style="transform-box:view-box;transform-origin:280px 210px">
+    <circle class="dot" cx="364" cy="210" r="5" style="--o:14"></circle>
+  </g>
+</svg>
