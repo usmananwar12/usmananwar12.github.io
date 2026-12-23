@@ -1,0 +1,321 @@
+---
+/**
+ * A generated line figure for one project, set like a figure in a technical
+ * paper: crop marks, a mono caption, strokes only. Nothing here is a
+ * screenshot; each drawing is a schematic of what the project description says.
+ *
+ * The strokes draw themselves when the figure gets `.is-in` (added by the
+ * section script) and the small loops only run while it has `.is-live`.
+ * Without the script, or with reduced motion, the finished drawing is shown.
+ */
+import FigPayMate from './FigPayMate.astro';
+import FigCredMate from './FigCredMate.astro';
+import FigMarketplace from './FigMarketplace.astro';
+import FigPrivate from './FigPrivate.astro';
+import FigChainSec from './FigChainSec.astro';
+import FigDeKYC from './FigDeKYC.astro';
+import FigGeneric from './FigGeneric.astro';
+
+interface Props {
+  /** Project name, used to pick the drawing. Unknown names get the generic one. */
+  name: string;
+  /** Figure number, e.g. "3.1". */
+  number: string;
+}
+const { name, number } = Astro.props;
+
+const figures: Record<string, { Drawing: typeof FigGeneric; caption: string }> = {
+  PayMate: { Drawing: FigPayMate, caption: 'Liquidity providers → prefunding → payment service providers' },
+  CredMate: { Drawing: FigCredMate, caption: 'Credit record → verification → Starknet' },
+  'DeFa Marketplace': { Drawing: FigMarketplace, caption: 'Real-world dealflow matched with decentralized liquidity' },
+  'Private RWA & Lending': { Drawing: FigPrivate, caption: 'Real-world asset financing, private by default' },
+  ChainSec: {
+    Drawing: FigChainSec,
+    caption: 'Fact extraction → risk scoring → detection lenses → gated verification',
+  },
+  DeKYC: { Drawing: FigDeKYC, caption: 'Four sequential gates → registry contract; personal data stays off-chain' },
+};
+const { Drawing, caption } = figures[name] ?? { Drawing: FigGeneric, caption: `${name}, schematic` };
+---
+
+<figure class="wfig" data-io>
+  <div class="wfig__stage" data-work-stage>
+    <i class="wfig__c wfig__c--tl" aria-hidden="true"></i>
+    <i class="wfig__c wfig__c--tr" aria-hidden="true"></i>
+    <i class="wfig__c wfig__c--br" aria-hidden="true"></i>
+    <i class="wfig__c wfig__c--bl" aria-hidden="true"></i>
+    <Drawing />
+  </div>
+  <figcaption class="wfig__cap label">
+    <span class="acc">Fig. {number}</span>
+    <span>{caption}</span>
+  </figcaption>
+</figure>
+
+<style>
+  .wfig {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    max-width: 600px;
+  }
+
+  .wfig__stage {
+    position: relative;
+    container-type: inline-size;
+    padding: clamp(12px, 2vw, 22px);
+    color: var(--fg);
+  }
+
+  /* Crop marks */
+  .wfig__c {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    border: 0 solid var(--line-strong);
+  }
+  .wfig__c--tl {
+    left: 0;
+    top: 0;
+    border-width: 1px 0 0 1px;
+  }
+  .wfig__c--tr {
+    right: 0;
+    top: 0;
+    border-width: 1px 1px 0 0;
+  }
+  .wfig__c--br {
+    right: 0;
+    bottom: 0;
+    border-width: 0 1px 1px 0;
+  }
+  .wfig__c--bl {
+    left: 0;
+    bottom: 0;
+    border-width: 0 0 1px 1px;
+  }
+
+  .wfig__cap {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    color: var(--dim);
+    line-height: 1.5;
+  }
+  .wfig__cap .acc {
+    flex: none;
+  }
+
+  /* ---- The drawing (rendered by child components, hence :global) ---- */
+
+  .wfig :global(svg) {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    overflow: visible;
+    --sw: 1.5px;
+    --ts: 10.5px;
+  }
+  .wfig :global(.d) {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--sw);
+    stroke-linejoin: miter;
+  }
+  .wfig :global(.d--dim) {
+    stroke: var(--line-strong);
+  }
+  .wfig :global(.d--acc) {
+    stroke: var(--accent);
+  }
+  .wfig :global(.d--bold) {
+    stroke-width: calc(var(--sw) * 2);
+  }
+  /* Redaction bar: a stroke heavy enough to read as ink. */
+  .wfig :global(.d--bar) {
+    stroke-width: 12px;
+  }
+  .wfig :global(.dash) {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: var(--sw);
+    stroke-dasharray: 3 6;
+  }
+  .wfig :global(.ticks) {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 9px;
+  }
+  .wfig :global(.dot) {
+    fill: var(--accent);
+  }
+  .wfig :global(.t) {
+    font-family: var(--font-mono);
+    font-size: var(--ts);
+    font-weight: 450;
+    letter-spacing: 0.08em;
+    fill: var(--dim);
+  }
+  .wfig :global(.t--fg) {
+    fill: var(--fg);
+  }
+  /* A zero-length dash with round caps is a dot; sliding the dash offset makes it travel. */
+  .wfig :global(.flow) {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 5px;
+    stroke-linecap: round;
+    stroke-dasharray: 0.1 26;
+  }
+  .wfig :global(.scan) {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: var(--sw);
+    opacity: 0;
+  }
+  .wfig :global(.loop--spin) {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  /* This bar is re-inked on a loop, so it keeps a normalised dash array. */
+  .wfig :global(.loop--redact) {
+    stroke-dasharray: 1;
+  }
+
+  /* Keep the labels near 10px and the strokes near 1.5px at any figure size. */
+  @container (max-width: 520px) {
+    .wfig :global(svg) {
+      --sw: 1.8px;
+      --ts: 12.5px;
+    }
+  }
+  @container (max-width: 420px) {
+    .wfig :global(svg) {
+      --sw: 2.2px;
+      --ts: 16px;
+    }
+  }
+  @container (min-width: 820px) {
+    .wfig :global(svg) {
+      --sw: 1.15px;
+      --ts: 8.5px;
+    }
+  }
+
+  /* ---- Draw-in (only once the section script has armed it) ---- */
+
+  /* The dash array is dropped again once drawn (.is-settled) so corners join cleanly. */
+  :global(.work.is-armed) .wfig:not(.is-settled) :global(.d) {
+    stroke-dasharray: 1;
+  }
+  :global(.work.is-armed) .wfig:not(.is-in) :global(.d) {
+    stroke-dashoffset: 1;
+  }
+  :global(.work.is-armed) .wfig:not(.is-in) :global(:is(.t, .dot, .fx, .flow)) {
+    opacity: 0;
+  }
+  :global(.work.is-armed) .wfig.is-in:not(.is-settled) :global(.d) {
+    transition: stroke-dashoffset 1.15s var(--ease-inout) calc(var(--o, 0) * 55ms + 120ms);
+  }
+  :global(.work.is-armed) .wfig :global(:is(.t, .dot, .fx, .flow)) {
+    transition: opacity 0.7s ease calc(var(--o, 26) * 55ms + 420ms);
+  }
+  :global(.work.is-armed) .wfig__c {
+    transition:
+      opacity 0.6s ease,
+      transform 0.9s var(--ease);
+  }
+  :global(.work.is-armed) .wfig:not(.is-in) .wfig__c {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+
+  /* ---- Loops: one small motion per figure, only while it is on screen ---- */
+
+  .wfig.is-in.is-live :global(.flow) {
+    animation: wfig-flow 1.35s linear infinite;
+  }
+  .wfig.is-in.is-live :global(.loop--spin) {
+    animation: wfig-spin 48s linear infinite;
+  }
+  .wfig.is-in.is-live :global(.loop--blink) {
+    animation: wfig-blink 1.6s steps(2, jump-none) infinite;
+  }
+  .wfig.is-in.is-live :global(.loop--scan) {
+    opacity: 0.9;
+    animation: wfig-scan 3.4s var(--ease-inout) infinite alternate;
+  }
+  .wfig.is-in.is-live :global(.loop--redact) {
+    animation: wfig-redact 5.2s var(--ease-inout) 2.6s infinite;
+  }
+  .wfig.is-in.is-live :global(.loop--seq) {
+    animation: wfig-seq 3.2s linear infinite;
+    animation-delay: calc(var(--k, 0) * 0.8s - 3.2s);
+  }
+
+  @keyframes wfig-flow {
+    to {
+      stroke-dashoffset: -26.1;
+    }
+  }
+  @keyframes wfig-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes wfig-blink {
+    50% {
+      opacity: 0.15;
+    }
+  }
+  @keyframes wfig-scan {
+    to {
+      transform: translateY(var(--scan, 200px));
+    }
+  }
+  @keyframes wfig-redact {
+    0%,
+    30%,
+    100% {
+      stroke-dashoffset: 0;
+    }
+    55%,
+    70% {
+      stroke-dashoffset: 0.82;
+    }
+  }
+  @keyframes wfig-seq {
+    0%,
+    25% {
+      opacity: 1;
+    }
+    26%,
+    100% {
+      opacity: 0.16;
+    }
+  }
+
+  /* ---- Layout: side by side with the text from 900px up ---- */
+
+  @media (min-width: 900px) {
+    .wfig {
+      max-width: none;
+    }
+  }
+
+  /* Inside the pinned reel the figure fills the height it is given. */
+  :global(.work.is-reel) .wfig__stage {
+    flex: 1;
+    min-height: 0;
+  }
+  :global(.work.is-reel) .wfig :global(svg) {
+    position: absolute;
+    inset: clamp(12px, 2vw, 22px);
+    width: calc(100% - 2 * clamp(12px, 2vw, 22px));
+    height: calc(100% - 2 * clamp(12px, 2vw, 22px));
+    aspect-ratio: auto;
+  }
+</style>

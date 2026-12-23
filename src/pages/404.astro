@@ -1,67 +1,353 @@
 ---
 import Base from '@/layouts/Base.astro';
 import Icon from '@/components/Icon.astro';
+import Annotate from '@/components/Annotate.astro';
 ---
 
 <Base title="Not found" description="This page doesn't exist.">
-  <section class="nf container">
-    <div class="nf-card glass-card beam-card spotlight">
-      <p class="mono code">
-        <span class="live" aria-hidden="true"></span>
-        <span>404 · revert PageNotFound()</span>
-      </p>
-      <h1>This page doesn't exist.</h1>
-      <p class="sub">The link may be broken, or the page may have moved.</p>
-      <a href="/" class="btn btn-primary" data-magnetic>Back home <Icon name="arrow-right" /></a>
+  <section class="nf" aria-labelledby="nf-title" data-nf>
+    <div class="wrap nf__in">
+      <div class="nf__top">
+        <p class="nf__trace" data-reveal="fade">
+          <span class="blip" aria-hidden="true"></span>
+          <span class="nf__call"
+            ><span class="dim">route(</span><span class="nf__path" data-nf-path>"/this-page"</span><span class="dim"
+              >)</span
+            ></span
+          >
+          <span class="acc" aria-hidden="true">→</span>
+          <code
+            >revert <Annotate kind="underline" note="custom error. nice." pos="below" rot={-3}>PageNotFound()</Annotate
+            >;</code
+          >
+        </p>
+        <p class="label dim nf__err" data-reveal="fade">Error 404</p>
+      </div>
+
+      <div class="nf__stage">
+        <p class="nf__num" aria-hidden="true" data-nf-num data-cursor="PRESS B">
+          <span class="nf__d"><span class="nf__g">4</span></span>
+          <span class="nf__d">
+            <Annotate
+              kind="strike"
+              note="told you it breaks"
+              pos="above"
+              rot={-5}
+              delay={900}
+              style="--ann-w: clamp(5px, 0.9vw, 13px); --ann-size: clamp(26px, 3.2vw, 52px)"
+              ><span class="nf__g">0</span></Annotate
+            >
+          </span>
+          <span class="nf__d"><span class="nf__g">4</span></span>
+        </p>
+      </div>
+
+      <div class="grid nf__bottom">
+        <h1 class="h-lg nf__title" id="nf-title" data-nf-title>This page doesn't exist.</h1>
+        <div class="nf__side">
+          <p class="body nf__sub" data-nf-rise>
+            The link may be broken, or the page may have
+            <Annotate kind="underline" note="where to?" pos="right" rot={-4}>moved</Annotate>.
+          </p>
+          <div class="nf__cta" data-nf-rise>
+            <Annotate kind="note" note="the only call that succeeds" rot={-5} class="nf__exit" />
+            <a href="/" class="btn btn--solid" data-magnetic>Back home <Icon name="arrow-right" /></a>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 </Base>
 
+<script>
+  import { gsap, SplitText, onReady, reduced, finePointer } from '@/scripts/motion';
+
+  const root = document.querySelector<HTMLElement>('[data-nf]');
+
+  // Show the path that actually reverted.
+  const pathEl = root?.querySelector<HTMLElement>('[data-nf-path]');
+  if (pathEl) {
+    const path = window.location.pathname;
+    pathEl.textContent = `"${path.length > 40 ? `${path.slice(0, 39)}…` : path}"`;
+  }
+
+  const num = root?.querySelector<HTMLElement>('[data-nf-num]');
+  const glyphs = root ? Array.from(root.querySelectorAll<HTMLElement>('.nf__g')) : [];
+
+  if (root && num && glyphs.length === 3 && !reduced) {
+    onReady(() => {
+      // Digits rise from behind the baseline.
+      num.classList.add('is-intro');
+      gsap.from(glyphs, {
+        yPercent: 104,
+        duration: 1.35,
+        stagger: 0.1,
+        ease: 'expo',
+        onComplete: () => num.classList.remove('is-intro'),
+      });
+
+      // The message sits right on the fold, where a scroll-triggered reveal
+      // might never fire, so it gets the same reveals on a plain timeline.
+      const title = root.querySelector<HTMLElement>('[data-nf-title]');
+      if (title) {
+        SplitText.create(title, {
+          type: 'words,chars',
+          mask: 'words',
+          onSplit: (self) =>
+            gsap.from(self.chars, {
+              yPercent: 110,
+              duration: 0.9,
+              stagger: 0.018,
+              delay: 0.4,
+              onComplete: () => self.revert(),
+            }),
+        });
+      }
+      gsap.from(root.querySelectorAll<HTMLElement>('[data-nf-rise]'), {
+        autoAlpha: 0,
+        y: 32,
+        duration: 1.1,
+        stagger: 0.1,
+        delay: 0.6,
+        clearProps: 'transform,visibility,opacity',
+      });
+
+      // A fixed amount of width is shared between the three digits, so the
+      // numeral keeps its overall length while one digit swells and the
+      // others get squeezed. `t` (0..1) is where along the numeral the bulge sits.
+      const CENTRES = [1 / 6, 1 / 2, 5 / 6];
+      const SPREAD = 2 * 0.2 * 0.2;
+      const state = glyphs.map(() => ({ wdth: 83, wght: 700 }));
+      const widthTo = state.map((s, i) =>
+        gsap.quickTo(s, 'wdth', {
+          duration: 0.7,
+          ease: 'power3.out',
+          onUpdate: () => {
+            glyphs[i].style.fontVariationSettings = `'wdth' ${s.wdth.toFixed(1)}, 'wght' ${s.wght.toFixed(0)}`;
+          },
+        }),
+      );
+      const weightTo = state.map((s) => gsap.quickTo(s, 'wght', { duration: 0.7, ease: 'power3.out' }));
+
+      const render = (t: number) => {
+        const raw = CENTRES.map((c) => Math.exp(-((t - c) ** 2) / SPREAD));
+        const sum = raw[0] + raw[1] + raw[2];
+        raw.forEach((r, i) => {
+          const share = r / sum;
+          widthTo[i](62 + 63 * share);
+          weightTo[i](600 + 300 * share);
+        });
+      };
+
+      // Idle: the bulge drifts back and forth on its own (also the touch experience).
+      const idle = { t: 0.5 };
+      const wave = gsap.fromTo(
+        idle,
+        { t: 0.02 },
+        {
+          t: 0.98,
+          duration: 3.4,
+          ease: 'sine.inOut',
+          yoyo: true,
+          repeat: -1,
+          delay: 1.5,
+          onUpdate: () => render(idle.t),
+        },
+      );
+
+      let visible = true;
+      let hovering = false;
+      new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible && !hovering) wave.resume();
+        else wave.pause();
+      }).observe(num);
+
+      // Pointer: the digit under the cursor takes the width.
+      if (finePointer) {
+        let left = 0;
+        let width = 1;
+        const measure = () => {
+          const r = num.getBoundingClientRect();
+          left = r.left;
+          width = Math.max(r.width, 1);
+        };
+        measure();
+        window.addEventListener('resize', measure, { passive: true });
+
+        root.addEventListener(
+          'pointermove',
+          (e) => {
+            if (e.pointerType === 'touch') return;
+            if (!hovering) {
+              hovering = true;
+              wave.pause();
+            }
+            render(gsap.utils.clamp(0, 1, (e.clientX - left) / width));
+          },
+          { passive: true },
+        );
+        root.addEventListener('pointerleave', () => {
+          hovering = false;
+          if (visible) wave.resume();
+        });
+      }
+    });
+  }
+</script>
+
 <style>
   .nf {
-    min-height: 74vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .nf-card {
-    width: 100%;
-    max-width: 640px;
-    padding: clamp(28px, 5vw, 52px);
-    border-radius: 22px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 18px;
-    overflow: hidden;
-  }
-  .nf-card > * {
     position: relative;
-    z-index: 1;
   }
-  .code {
+  .nf__in {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-top: calc(var(--header-h) + 20px);
+    padding-bottom: clamp(24px, 3vw, 40px);
+  }
+
+  /* ---------- Caption row ---------- */
+
+  .nf__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px 32px;
+  }
+  .nf__trace {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 0.8em;
+    font: 420 12px/1.6 var(--font-mono);
+    letter-spacing: 0.01em;
+  }
+  .nf__trace .blip {
+    align-self: center;
+  }
+  .nf__trace code {
+    font: inherit;
+    white-space: nowrap;
+  }
+  .nf__call {
     display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    font-size: 12.5px;
-    color: var(--accent-text);
-    padding: 5px 12px;
-    border-radius: 999px;
-    border: 1px solid rgb(var(--accent-rgb) / 0.3);
-    background: rgb(var(--accent-rgb) / 0.08);
+    min-width: 0;
   }
-  .code .live {
-    width: 6px;
-    height: 6px;
+  .nf__path {
+    display: inline-block;
+    max-width: min(26ch, 46vw);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  h1 {
-    font-size: clamp(34px, 5.5vw, 54px);
-    letter-spacing: -0.045em;
-    line-height: 1.05;
-    font-weight: 620;
+  .nf__trace :global(.ann__note) {
+    --ann-size: 24px;
   }
-  .sub {
-    color: var(--fg-muted);
-    margin-bottom: 10px;
+
+  /* ---------- The numeral ---------- */
+
+  .nf__stage {
+    container-type: inline-size;
+    align-self: end;
+    margin-top: 28px;
+  }
+  .nf__num {
+    display: flex;
+    width: max-content;
+    max-width: none;
+    margin-left: -0.012em;
+    font-family: var(--font-display);
+    font-size: 56vw;
+    /* 1.63em is the widest the three digits ever get; never taller than the fold allows. */
+    font-size: min(calc(100cqw / 1.63), calc((100svh - var(--header-h) - 210px) / 0.74));
+    line-height: 0.74;
+    letter-spacing: 0;
+    user-select: none;
+  }
+  /* During the intro, hide whatever is still below the baseline. */
+  .nf :global(.nf__num.is-intro) {
+    clip-path: inset(-100% -10% 0 -10%);
+  }
+  .nf__d {
+    display: block;
+  }
+  .nf__g {
+    display: block;
+    font-variation-settings:
+      'wdth' 83,
+      'wght' 700;
+  }
+  .nf__num :global(.ann) {
+    display: block;
+  }
+
+  /* ---------- Message + exit ---------- */
+
+  .nf__bottom {
+    margin-top: clamp(20px, 2.6vw, 36px);
+    align-items: end;
+    row-gap: 20px;
+  }
+  .nf__title {
+    grid-column: 1 / span 6;
+  }
+  .nf__side {
+    grid-column: 7 / -1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px 32px;
+  }
+  .nf__sub {
+    max-width: 32ch;
+  }
+  .nf__sub :global(.ann__note) {
+    --ann-size: 24px;
+  }
+  .nf__cta {
+    position: relative;
+    flex: none;
+  }
+  .nf__cta :global(.nf__exit) {
+    right: calc(100% + 16px);
+    bottom: 4px;
+    --ann-size: 24px;
+    --ann-max: 13ch;
+    text-align: right;
+  }
+
+  @media (max-width: 1239px) {
+    .nf__cta :global(.nf__exit) {
+      display: none;
+    }
+  }
+
+  @media (max-width: 899px) {
+    .nf__title,
+    .nf__side {
+      grid-column: 1 / -1;
+    }
+    .nf__side {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .nf__num {
+      font-size: min(calc(100cqw / 1.63), calc((100svh - var(--header-h) - 300px) / 0.74));
+    }
+  }
+
+  @media (max-width: 640px) {
+    /* Keep the ink, drop the small remarks that would run off a phone. */
+    .nf__trace :global(.ann__note),
+    .nf__sub :global(.ann__note) {
+      display: none;
+    }
+    .nf__err {
+      display: none;
+    }
   }
 </style>

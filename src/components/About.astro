@@ -1,25 +1,60 @@
 ---
+/**
+ * (01) About. A scroll-inked statement, the supporting detail as a spec
+ * sheet, three principles written as invariants, and a band of interests.
+ */
 import SectionHead from './SectionHead.astro';
-import ChainIcon from './ChainIcon.astro';
+import Annotate from './Annotate.astro';
+import { site } from '@/data/site';
+import { experience } from '@/data/experience';
 
-const principles = [
+const nn = (n: number) => String(n).padStart(2, '0');
+const currentRole = experience[0];
+
+const spec: { k: string; v: string; live?: boolean }[] = [
+  { k: 'Based in', v: `${site.location}, UTC+5` },
+  { k: 'Education', v: 'BS Computer Science, FAST-NUCES' },
+  { k: 'Role', v: site.role },
+  ...(currentRole ? [{ k: 'Currently at', v: currentRole.company, live: true }] : []),
+];
+
+type Mark = { kind: 'underline' | 'circle'; note?: string; pos?: 'above' | 'below' };
+
+/**
+ * `body` is [before, marked phrase, after]; the middle part gets the red pen.
+ * A mark is an inline-block, so its closing full stop stays inside it: left
+ * outside, the browser may wrap the stop onto a line of its own.
+ */
+const principles: { tag: string; title: string; body: [string, string, string]; mark: Mark }[] = [
   {
-    icon: 'vault' as const,
-    tag: 'INVARIANT_01',
+    tag: 'invariant_failureFirst()',
     title: 'Contracts are the product.',
-    body: 'Code that holds capital does not get a quiet hotfix. I design for the failure cases first and the happy path second.',
+    body: [
+      'Code that holds capital does not get a ',
+      'quiet hotfix.',
+      ' I design for the failure cases first and the happy path second.',
+    ],
+    mark: { kind: 'underline', note: 'nor a loud one', pos: 'above' },
   },
   {
-    icon: 'network' as const,
-    tag: 'FULL_STACK_02',
+    tag: 'invariant_wholePath()',
     title: 'Own the whole path.',
-    body: 'From storage layout to the button a user presses, a system is only as clear as its weakest seam. I like working across all of it.',
+    body: [
+      'From storage layout to the button a user presses, a system is only as clear as its ',
+      'weakest seam.',
+      ' I like working across all of it.',
+    ],
+    mark: { kind: 'circle' },
   },
   {
-    icon: 'shield' as const,
-    tag: 'ADVERSARIAL_03',
+    tag: 'invariant_breakItFirst()',
     title: 'Invariants over intuition.',
-    body: 'Write down what must always be true, then test it, fuzz it and try to break it before someone else does.',
+    body: [
+      'Write down what must always be true, then test it, fuzz it and try to break it ',
+      'before someone else does.',
+      '',
+    ],
+    mark: { kind: 'underline', note: "that's my job", pos: 'below' },
   },
 ];
 
@@ -33,218 +68,421 @@ const interests = [
 ];
 ---
 
-<section id="about" class="section" aria-labelledby="about-title">
-  <div class="container">
-    <SectionHead index="01" label="About" id="about-title">
-      An engineer who works <span class="dim">where code meets capital.</span>
+<section id="about" class="section about" aria-labelledby="about-title">
+  <div class="wrap">
+    <SectionHead index="01" label="About" id="about-title" aside="PK · UTC+5">
+      An engineer who works <span class="out">where code meets capital.</span>
     </SectionHead>
 
-    <div class="about-grid">
-      <div class="bio-card glass-card spotlight" data-reveal>
-        <div class="bio-bar mono">
-          <span class="dot-tag"><span class="live" aria-hidden="true"></span>PROFILE // MANIFEST</span>
-          <span class="loc">PK · UTC+5</span>
-        </div>
-
-        <div class="bio">
-          <p class="lead">
-            I'm a Computer Science graduate from FAST-NUCES and a full-stack Web3 engineer based in Pakistan.
-          </p>
-          <p>
-            My work sits in the part of Web3 that has to hold up in the real world: protocols that connect PayFi and
-            TradFi dealflow with on-chain liquidity, where the contracts move real value and real businesses depend on
-            them.
-          </p>
-          <p>
-            I'm comfortable across the whole stack: Solidity and Cairo on-chain, Node.js services in the middle,
-            React and Next.js at the edge. I bring that same depth to security: I audit protocol code adversarially
-            before it ships, and I build the tooling that makes those audits sharper.
-          </p>
-        </div>
-
-        <div class="interests">
-          <p class="mono label">Areas of interest</p>
-          <ul>
-            {interests.map((i) => <li class="pill">{i}</li>)}
-          </ul>
-        </div>
+    <!-- The statement. Words ink in with the scroll; the pen marks stay inside
+         the text and the remarks live in the two empty margin columns. -->
+    <div class="about__say grid">
+      <p class="about__kicker label" aria-hidden="true">(In short)</p>
+      <p class="about__statement" data-scrub-words>
+        Full-stack Web3 engineer in Pakistan, Computer Science graduate of FAST-NUCES. I work where protocols have to
+        hold up in the <Annotate kind="circle">real world</Annotate> and move real value: Solidity and Cairo on-chain,
+        Node.js in the middle, React and Next.js at <Annotate kind="box" delay={120}>the edge.</Annotate> Then I audit
+        it <Annotate kind="underline" delay={240}>adversarially</Annotate> before it ships.
+      </p>
+      <div class="about__margin">
+        <Annotate kind="note" note="define 'real'" rot={-5} style="top:30%" />
+        <Annotate kind="note" note="which edge?" rot={3} delay={120} style="top:68%" />
+        <Annotate kind="note" note="ok, fair." rot={-7} delay={240} style="bottom:-2%" />
       </div>
+    </div>
 
-      <ol class="principles">
+    <div class="about__support grid">
+      <dl class="about__spec" data-reveal>
         {
-          principles.map((p, i) => (
-            <li class="p-card glass-card spotlight" data-reveal data-tilt="5" style={`--d:${i + 1}`}>
-              <div class="p-head">
-                <span class="p-icon">
-                  <ChainIcon name={p.icon} size={18} />
-                </span>
-                <span class="mono p-tag">{p.tag}</span>
-                <span class="mono num">{String(i + 1).padStart(2, '0')}</span>
-              </div>
-              <h3>{p.title}</h3>
-              <p>{p.body}</p>
+          spec.map((s) => (
+            <div class="about__spec-row">
+              <dt class="label">{s.k}</dt>
+              <dd class="label">
+                {s.live && <span class="blip" aria-hidden="true" />}
+                {s.v}
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+
+      <div class="about__copy">
+        <p class="body" data-reveal>
+          Day to day that means protocols that connect PayFi and TradFi dealflow with on-chain liquidity, where the
+          contracts move real value and real businesses depend on them.
+        </p>
+        <p class="body" data-reveal data-delay="0.08">
+          I'm comfortable across the whole stack, and I bring that same depth to security: I audit protocol code before
+          it ships, and I build the tooling that makes those audits sharper.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three principles, written down the way invariants are. Full-bleed rows. -->
+  <div class="wrap">
+    <p class="about__inv-k label">
+      <span class="acc">Invariants</span>
+      <span>Three things that must always hold</span>
+    </p>
+  </div>
+  <ol class="inv">
+    {
+      principles.map((p, i) => (
+        <li class="inv__row">
+          <span class="rule" data-reveal="line" aria-hidden="true" />
+          <div class="wrap">
+            <div class="inv__in grid" data-reveal>
+              <span class="inv__num" aria-hidden="true">
+                {nn(i + 1)}
+              </span>
+              <h3 class="inv__title h-lg">{p.title}</h3>
+              <p class="inv__body body">
+                {p.body[0]}
+                <Annotate kind={p.mark.kind} note={p.mark.note} pos={p.mark.pos} delay={i * 80}>
+                  {p.body[1]}
+                </Annotate>
+                {p.body[2]}
+              </p>
+              <code class="inv__tag">{p.tag}</code>
+            </div>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+  <span class="rule" data-reveal="line" aria-hidden="true"></span>
+
+  <!-- Interests: one running line, alternating solid and hollow. -->
+  <div class="about__interests">
+    <div class="wrap">
+      <p class="about__interests-k label" id="about-interests">Areas of interest</p>
+    </div>
+    <div class="about__ticker" data-marquee data-speed="58">
+      <ul class="track" aria-labelledby="about-interests">
+        {
+          interests.map((t, i) => (
+            <li class="about__tick h-md">
+              <span class:list={[{ out: i % 2 === 1 }]}>{t}</span>
+              <i aria-hidden="true">/</i>
             </li>
           ))
         }
-      </ol>
+      </ul>
     </div>
   </div>
 </section>
 
 <style>
-  .about-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
-    gap: 24px;
-    align-items: start;
+  .about {
+    --st: clamp(1.6rem, 3.6vw, 3.6rem);
+    padding-bottom: calc(var(--section-y) * 0.6);
   }
 
-  .bio-card {
-    padding: clamp(24px, 3.5vw, 36px);
-    overflow: hidden;
+  /* ---------- Statement ---------- */
+
+  .about__say {
+    row-gap: 14px;
   }
-  .bio-card > * {
-    position: relative;
-    z-index: 1;
+  .about__kicker {
+    grid-column: 1 / -1;
+    color: var(--accent);
+  }
+  .about__statement {
+    grid-column: 1 / -1;
+    font-family: var(--font-display);
+    font-size: var(--st);
+    font-stretch: 86%;
+    font-weight: 560;
+    line-height: 1.07;
+    letter-spacing: -0.018em;
+    text-wrap: pretty;
+  }
+  /* Heavier pen on the big type. */
+  .about__statement :global(.ann) {
+    --ann-w: 3px;
   }
 
-  .bio-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding-bottom: 18px;
-    margin-bottom: 22px;
-    border-bottom: 1px solid var(--line);
-    font-size: 11.5px;
-    color: var(--fg-subtle);
-    letter-spacing: 0.05em;
-  }
-  .dot-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    color: var(--accent-text);
-  }
-  .dot-tag .live {
-    width: 6px;
-    height: 6px;
-  }
-
-  .bio {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    color: var(--fg-muted);
-    font-size: 16px;
-    line-height: 1.72;
-  }
-  .bio .lead {
-    color: var(--fg);
-    font-size: clamp(18px, 2vw, 21px);
-    font-weight: 540;
-    line-height: 1.48;
-    letter-spacing: -0.02em;
-  }
-
-  .interests {
-    margin-top: 28px;
-    padding-top: 22px;
-    border-top: 1px dashed var(--line);
-  }
-  .label {
-    font-size: 11.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--fg-subtle);
-    margin-bottom: 12px;
-  }
-  .interests ul {
+  /* Margin remarks: stacked under the statement on small screens. */
+  .about__margin {
+    grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px 26px;
+    margin-top: 8px;
+  }
+  .about__margin :global(.ann--note) {
+    position: static;
   }
 
-  /* Principle Cards */
-  .principles {
+  @media (min-width: 900px) {
+    .about__kicker {
+      grid-column: 1 / span 2;
+      grid-row: 1;
+      align-self: start;
+      /* sit on the first line's cap height, inside the indent */
+      margin-top: calc(var(--st) * 0.14);
+      z-index: 1;
+    }
+    .about__statement {
+      grid-column: 1 / span 10;
+      grid-row: 1;
+      text-indent: 18%;
+    }
+    .about__margin {
+      grid-column: 11 / -1;
+      grid-row: 1;
+      position: relative;
+      display: block;
+      margin-top: 0;
+    }
+    .about__margin :global(.ann--note) {
+      position: absolute;
+      left: 8%;
+      --ann-max: 11ch;
+    }
+  }
+
+  /* ---------- Spec sheet + supporting copy ---------- */
+
+  .about__support {
+    row-gap: 44px;
+    margin-top: clamp(56px, 8vw, 132px);
+  }
+  .about__spec {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--line-strong);
+  }
+  .about__spec-row {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr);
+    column-gap: 16px;
+    padding-block: 13px;
+    border-bottom: 1px solid var(--line);
+  }
+  .about__spec dt {
+    color: var(--faint);
+  }
+  .about__spec dd {
     display: flex;
-    flex-direction: column;
-    gap: 16px;
+    align-items: baseline;
+    gap: 9px;
+    line-height: 1.5;
+  }
+  .about__spec .blip {
+    transform: translateY(-1px);
+  }
+  .about__copy {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 1.1em;
+    max-width: 58ch;
   }
 
-  .p-card {
-    padding: 22px 24px;
-    overflow: hidden;
+  @media (min-width: 900px) {
+    .about__spec {
+      grid-column: 1 / span 4;
+      align-self: start;
+    }
+    .about__copy {
+      grid-column: 7 / span 5;
+    }
   }
-  .p-card > * {
+
+  /* ---------- Invariants ---------- */
+
+  .about__inv-k {
+    display: flex;
+    gap: 14px;
+    margin-top: clamp(72px, 10vw, 168px);
+    margin-bottom: 18px;
+    color: var(--dim);
+  }
+
+  .inv__row {
     position: relative;
-    z-index: 1;
+    isolation: isolate;
   }
-  .p-card::after {
+  /* Accent flood, rises from the bottom edge on hover. */
+  .inv__row::before {
     content: '';
     position: absolute;
-    left: 0;
-    top: 16px;
-    bottom: 16px;
-    width: 2.5px;
-    border-radius: 4px;
-    background: linear-gradient(180deg, var(--accent), var(--violet));
-    opacity: 0.45;
-    transition: opacity 0.3s var(--ease), top 0.3s var(--ease), bottom 0.3s var(--ease);
-  }
-  .p-card:hover::after {
-    opacity: 1;
-    top: 8px;
-    bottom: 8px;
+    inset: 0;
+    z-index: -1;
+    background: var(--accent);
+    transform: scaleY(0);
+    transform-origin: 50% 100%;
+    transition: transform 0.65s var(--ease);
   }
 
-  .p-head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-  .p-icon {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    border: 1px solid rgb(var(--accent-rgb) / 0.28);
-    background: rgb(var(--accent-rgb) / 0.08);
-    color: var(--accent-text);
-    transition: transform 0.3s var(--spring), box-shadow 0.3s var(--ease);
-  }
-  .p-card:hover .p-icon {
-    transform: scale(1.08) rotate(-4deg);
-    box-shadow: 0 0 20px -4px rgb(var(--accent-rgb) / 0.6);
-  }
-  .p-tag {
-    font-size: 11px;
-    color: var(--fg-subtle);
-    letter-spacing: 0.06em;
-  }
-  .num {
-    margin-left: auto;
-    font-size: 12px;
-    color: var(--accent-text);
+  .inv__in {
+    row-gap: 14px;
+    align-items: start;
+    padding-block: clamp(26px, 3.4vw, 54px);
+    transition: color 0.35s var(--ease);
   }
 
-  h3 {
-    font-size: 18px;
-    font-weight: 590;
-    letter-spacing: -0.025em;
-    margin-bottom: 6px;
+  .inv__num {
+    grid-column: 1 / span 4;
+    grid-row: 1;
+    font-family: var(--font-display);
+    font-stretch: 62%;
+    font-weight: 800;
+    font-size: clamp(3.6rem, 10vw, 10.5rem);
+    line-height: 0.8;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--fg);
+    paint-order: stroke fill;
+    transition:
+      color 0.35s var(--ease),
+      -webkit-text-stroke-color 0.35s var(--ease);
   }
-  .p-card p {
-    color: var(--fg-muted);
-    font-size: 14.5px;
-    line-height: 1.65;
-  }
-
-  @media (max-width: 920px) {
-    .about-grid {
-      grid-template-columns: minmax(0, 1fr);
+  @supports not (-webkit-text-stroke: 1px black) {
+    .inv__num {
+      color: var(--faint);
     }
+  }
+
+  .inv__tag {
+    grid-column: 5 / -1;
+    grid-row: 1;
+    justify-self: end;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 420;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    color: var(--accent);
+    white-space: nowrap;
+    transition: color 0.35s var(--ease);
+  }
+
+  .inv__title {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: 6px;
+    font-variation-settings:
+      'wdth' 72,
+      'wght' 720;
+    transition: font-variation-settings 0.75s var(--ease);
+  }
+
+  .inv__body {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    max-width: 52ch;
+    transition: color 0.35s var(--ease);
+  }
+  .inv__body :global(.ann) {
+    --ann-size: clamp(20px, 1.6vw, 26px);
+  }
+
+  @media (min-width: 900px) {
+    .inv__in {
+      row-gap: clamp(14px, 1.6vw, 26px);
+    }
+    .inv__num {
+      grid-column: 1 / span 2;
+      grid-row: 1 / span 2;
+    }
+    .inv__title {
+      grid-column: 3 / -1;
+      grid-row: 1;
+      margin-top: 0;
+      white-space: nowrap;
+    }
+    .inv__body {
+      grid-column: 3 / span 5;
+      grid-row: 2;
+    }
+    .inv__tag {
+      grid-column: 9 / -1;
+      grid-row: 2;
+      align-self: end;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .inv__row:hover::before {
+      transform: none;
+    }
+    .inv__row:hover .inv__in,
+    .inv__row:hover .inv__body,
+    .inv__row:hover .inv__tag {
+      color: var(--on-accent);
+    }
+    .inv__row:hover .inv__num {
+      color: var(--on-accent);
+      -webkit-text-stroke-color: var(--on-accent);
+    }
+    /* In BREAK the flood is pen red, so the pen itself has to flip. */
+    .inv__row:hover :global(.ann__ink path) {
+      stroke: var(--on-accent);
+    }
+    .inv__row:hover :global(.ann__note) {
+      color: var(--on-accent);
+    }
+  }
+  /* The title only widens where it sits on one line, so nothing reflows. */
+  @media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+    .inv__row:hover .inv__title {
+      font-variation-settings:
+        'wdth' 98,
+        'wght' 820;
+    }
+  }
+
+  /* ---------- Interests band ---------- */
+
+  .about__interests {
+    margin-top: clamp(64px, 8vw, 128px);
+  }
+  .about__interests-k {
+    margin-bottom: 16px;
+    color: var(--dim);
+  }
+  .about__ticker {
+    border-block: 1px solid var(--line-strong);
+    padding-block: clamp(14px, 1.5vw, 22px);
+  }
+  .about__tick {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+  }
+  .about__tick i {
+    padding-inline: clamp(16px, 2vw, 34px);
+    font-style: normal;
+    font-family: var(--font-mono);
+    font-size: 0.6em;
+    font-weight: 420;
+    color: var(--accent);
+  }
+
+  /* No motion (or no script): the band becomes a wrapped run-in line. */
+  @media (prefers-reduced-motion: reduce) {
+    .about__ticker {
+      white-space: normal;
+      padding-inline: var(--gutter);
+    }
+    .about__ticker .track {
+      display: flex;
+      flex-wrap: wrap;
+      row-gap: 8px;
+    }
+    .about__ticker :global(li[aria-hidden='true']) {
+      display: none;
+    }
+  }
+  :global(html:not(.js)) .about__ticker {
+    white-space: normal;
+    padding-inline: var(--gutter);
+  }
+  :global(html:not(.js)) .about__ticker .track {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 8px;
   }
 </style>

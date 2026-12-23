@@ -1,0 +1,33 @@
+---
+/** Private RWA & Lending: a financing record with its sensitive rows inked out. */
+import { rect, type Stroke } from './shapes';
+
+const rowY = (i: number) => 146 + i * 30;
+/** Row index -> bar length. Rows 1 to 4 are redacted, the rest stay readable. */
+const redacted: Record<number, number> = { 1: 142, 2: 110, 3: 130, 4: 84 };
+const visible: Record<number, number> = { 0: 142, 5: 96, 6: 120 };
+
+const strokes: Stroke[] = [
+  ['M150,50H350L390,90V370H150Z', 0],
+  ['M350,50V90H390', 2],
+  ['M174,116H366', 4, 'd--dim'],
+  ...Array.from({ length: 7 }, (_, i): Stroke => [`M174,${rowY(i)}h34`, 5 + i, 'd--dim']),
+  ...Object.entries(visible).map(([i, w]): Stroke => [`M224,${rowY(Number(i))}h${w}`, 6 + Number(i)]),
+  ...Object.entries(redacted).map(
+    ([i, w]): Stroke => [`M224,${rowY(Number(i))}h${w}`, 12 + Number(i) * 2, Number(i) === 2 ? 'd--bar loop--redact' : 'd--bar'],
+  ),
+  ['M402,168h12v76h-12', 20],
+  [rect(84, 204, 32, 26), 16],
+  ['M90,204v-8a10,10 0 0 1 20,0v8', 17],
+  ['M116,217H150', 18, 'd--dim'],
+];
+---
+
+<svg viewBox="0 0 560 420" aria-hidden="true" focusable="false">
+  {strokes.map(([d, o, cls]) => <path class:list={['d', cls]} d={d} pathLength="1" style={`--o:${o}`} />)}
+
+  <circle class="dot loop--blink" cx="100" cy="217" r="3" style="--o:19"></circle>
+
+  <text class="t t--fg" x="174" y="102" style="--o:3">RWA / LENDING</text>
+  <text class="t" x="426" y="210" style="--o:21">PRIVATE</text>
+</svg>

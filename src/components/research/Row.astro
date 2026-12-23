@@ -1,0 +1,235 @@
+---
+/**
+ * One full-bleed index row: hairline, mono number, poster title, and a
+ * right-hand column of meta / detail / status. Used for the focus areas,
+ * contests and writeups so the three lists speak the same language.
+ *
+ * On fine pointers the row fills with the accent from the edge the pointer
+ * came in through and the title's variable width opens up. Nothing is hidden
+ * without hover: the detail is always readable.
+ */
+interface Props {
+  n: string;
+  title: string;
+  /** Tiny mono line above the detail (date, platform, kind). */
+  meta?: string;
+  detail?: string;
+  /** Neutral status line with a square light, e.g. "Results pending". */
+  status?: string;
+  href?: string;
+  external?: boolean;
+  cursor?: string;
+}
+const { n, title, meta, detail, status, href, external = false, cursor } = Astro.props;
+
+const Tag = href ? 'a' : 'div';
+const linkProps = href
+  ? {
+      href,
+      ...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {}),
+      ...(cursor ? { 'data-cursor': cursor } : {}),
+    }
+  : {};
+---
+
+<li class="row" data-sec-row>
+  <span class="rule" data-reveal="line" aria-hidden="true"></span>
+  <Tag class="row__in" {...linkProps} data-reveal="rise">
+    <span class="row__n label">{n}</span>
+    <h3 class="row__title h-lg">{title}</h3>
+    <span class="row__side">
+      {meta && <span class="row__meta label">{meta}</span>}
+      {detail && <span class="row__detail">{detail}</span>}
+      {
+        status && (
+          <span class="row__status label">
+            <span class="row__light" aria-hidden="true" />
+            {status}
+          </span>
+        )
+      }
+    </span>
+    {
+      href && (
+        <span class="row__go" aria-hidden="true">
+          {external ? '↗' : '→'}
+        </span>
+      )
+    }
+    {href && external && <span class="sr-only">(opens in a new tab)</span>}
+  </Tag>
+</li>
+
+<style>
+  .row {
+    position: relative;
+    display: block;
+  }
+
+  .row__in {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: 2.8em minmax(0, 1fr) auto;
+    column-gap: clamp(12px, 1.6vw, 28px);
+    row-gap: 12px;
+    align-items: start;
+    padding: clamp(18px, 2.3vw, 36px) var(--gutter);
+    color: var(--fg);
+    transition: color 0.35s var(--ease);
+  }
+  .row__in::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--accent);
+    transform: scaleY(0);
+    transform-origin: 50% var(--oy, 100%);
+    transition: transform 0.5s var(--ease);
+  }
+
+  .row__n {
+    padding-top: 0.5em;
+    color: var(--accent);
+    transition: color 0.35s var(--ease);
+  }
+
+  .row__title {
+    grid-column: 2;
+    font-size: clamp(1.7rem, 3.5vw, 3.6rem);
+    font-variation-settings:
+      'wdth' 72,
+      'wght' 720;
+    transition: font-variation-settings 0.55s var(--ease);
+  }
+
+  .row__side {
+    grid-column: 2 / -1;
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    max-width: 44ch;
+  }
+  .row__meta {
+    color: var(--dim);
+    transition: color 0.35s var(--ease);
+  }
+  .row__detail {
+    font-size: clamp(1rem, 1.2vw, 1.2rem);
+    line-height: 1.45;
+    color: var(--fg);
+    text-wrap: pretty;
+    transition:
+      color 0.35s var(--ease),
+      transform 0.55s var(--ease);
+  }
+  .row__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--fg);
+    transition: color 0.35s var(--ease);
+  }
+  .row__light {
+    width: 7px;
+    height: 7px;
+    flex: none;
+    background: currentColor;
+    animation: row-light 1.6s steps(2, jump-none) infinite;
+  }
+  @keyframes row-light {
+    50% {
+      opacity: 0.2;
+    }
+  }
+
+  .row__go {
+    grid-column: 3;
+    grid-row: 1;
+    font-family: var(--font-mono);
+    font-size: clamp(1.1rem, 2vw, 2rem);
+    line-height: 1;
+    padding-top: 0.25em;
+    transition: transform 0.55s var(--ease);
+  }
+
+  a.row__in:focus-visible {
+    outline-offset: -4px;
+  }
+
+  @media (min-width: 900px) {
+    .row__in {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      align-items: center;
+    }
+    .row__n {
+      grid-column: 1;
+      padding-top: 0;
+    }
+    .row__title {
+      grid-column: 2 / span 7;
+    }
+    .row__side {
+      grid-column: 9 / span 3;
+    }
+    .row__go {
+      grid-column: 12;
+      justify-self: end;
+      padding-top: 0;
+    }
+    /* Rows without a link let the side column run to the edge. */
+    div.row__in .row__side {
+      grid-column: 9 / -1;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    /* Present but quiet until the row is under the pointer. */
+    .row__detail {
+      color: var(--dim);
+    }
+    .row__in:hover,
+    a.row__in:focus-visible {
+      color: var(--on-accent);
+    }
+    .row__in:hover::before,
+    a.row__in:focus-visible::before {
+      transform: scaleY(1);
+    }
+    .row__in:hover :is(.row__n, .row__meta, .row__detail, .row__status),
+    a.row__in:focus-visible :is(.row__n, .row__meta, .row__detail, .row__status) {
+      color: var(--on-accent);
+    }
+    .row__in:hover .row__detail {
+      transform: translateX(10px);
+    }
+    .row__in:hover .row__go {
+      transform: translate(4px, -4px);
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .row__in:hover .row__title {
+      font-variation-settings:
+        'wdth' 100,
+        'wght' 800;
+    }
+  }
+</style>
+
+<script>
+  import { finePointer } from '@/scripts/motion';
+
+  // The fill grows from whichever edge the pointer crossed, and leaves the same way.
+  if (finePointer) {
+    document.querySelectorAll<HTMLElement>('[data-sec-row]').forEach((row) => {
+      const aim = (e: PointerEvent) => {
+        const r = row.getBoundingClientRect();
+        row.style.setProperty('--oy', e.clientY < r.top + r.height / 2 ? '0%' : '100%');
+      };
+      row.addEventListener('pointerenter', aim);
+      row.addEventListener('pointerleave', aim);
+    });
+  }
+</script>

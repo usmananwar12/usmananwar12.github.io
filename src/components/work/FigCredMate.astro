@@ -1,0 +1,42 @@
+---
+/** CredMate: a credit record is verified, then anchored on Starknet. */
+import { rect, circle, head, type Stroke } from './shapes';
+
+const blocks = [92, 182, 272];
+
+const strokes: Stroke[] = [
+  [rect(40, 140, 92, 140), 0],
+  ['M56,168h60', 1, 'd--dim'],
+  ['M56,186h60', 2, 'd--dim'],
+  ['M56,204h60', 3, 'd--dim'],
+  ['M56,222h36', 4, 'd--dim'],
+  ['M132,210H184', 5],
+  [head(184, 210, 'r'), 6],
+  [circle(280, 210, 96), 7],
+  [circle(280, 210, 70), 9],
+  ['M246,212L270,236L316,186', 12, 'd--acc d--bold'],
+  ['M376,210H444', 14],
+  [head(444, 210, 'r'), 15],
+  ...blocks.map((y, i): Stroke => [rect(444, y, 56, 56), 16 + i]),
+  ['M472,148V182', 19],
+  ['M472,238V272', 19],
+];
+---
+
+<svg viewBox="0 0 560 420" aria-hidden="true" focusable="false">
+  {strokes.map(([d, o, cls]) => <path class:list={['d', cls]} d={d} pathLength="1" style={`--o:${o}`} />)}
+
+  <!-- 26 ticks around the seal: circumference 2π·83 ≈ 521.5 -->
+  <circle
+    class="fx ticks loop--spin"
+    cx="280"
+    cy="210"
+    r="83"
+    stroke-dasharray="1.5 18.558"
+    style="--o:11"></circle>
+  <rect class="dot loop--blink" x="466" y="204" width="12" height="12" style="--o:21"></rect>
+
+  <text class="t" x="86" y="306" text-anchor="middle" style="--o:5">CREDIT</text>
+  <text class="t t--fg" x="280" y="92" text-anchor="middle" style="--o:10">VERIFICATION</text>
+  <text class="t" x="472" y="356" text-anchor="middle" style="--o:20">STARKNET</text>
+</svg>

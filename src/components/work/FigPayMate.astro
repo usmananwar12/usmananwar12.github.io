@@ -1,0 +1,47 @@
+---
+/** PayMate: liquidity providers -> prefunding -> payment service providers. */
+import { rect, circle, head, type Stroke } from './shapes';
+
+const ys = [120, 210, 300];
+const inbound = ['M96,120H150V192H204', 'M96,210H202', 'M96,300H150V228H204'];
+const outbound = ['M356,192H410V120H464', 'M358,210H464', 'M356,228H410V300H464'];
+const inTips: [number, number][] = [
+  [204, 192],
+  [202, 210],
+  [204, 228],
+];
+
+const strokes: Stroke[] = [
+  ...ys.map((y, i): Stroke => [rect(40, y - 28, 56, 56), i]),
+  [circle(280, 210, 78), 3],
+  ...inbound.map((d, i): Stroke => [d, 5 + i]),
+  ...inTips.map(([x, y], i): Stroke => [head(x, y, 'r'), 8 + i]),
+  ...outbound.map((d, i): Stroke => [d, 10 + i]),
+  ...ys.map((y, i): Stroke => [head(464, y, 'r'), 13 + i]),
+  ...ys.map((y, i): Stroke => [rect(464, y - 28, 56, 56), 14 + i]),
+  ...ys.flatMap((y, i): Stroke[] => [
+    [`M476,${y - 6}h32`, 17 + i, 'd--dim'],
+    [`M476,${y + 6}h20`, 17 + i, 'd--dim'],
+  ]),
+  ['M40,366H520', 20, 'd--dim'],
+  ['M40,360v12', 21, 'd--dim'],
+  ['M280,360v12', 21, 'd--dim'],
+  ['M520,360v12', 21, 'd--dim'],
+];
+---
+
+<svg viewBox="0 0 560 420" aria-hidden="true" focusable="false">
+  {strokes.map(([d, o, cls]) => <path class:list={['d', cls]} d={d} pathLength="1" style={`--o:${o}`} />)}
+
+  <circle class="fx dash loop--spin" cx="280" cy="210" r="70" style="--o:6"></circle>
+  {ys.map((y, i) => <rect class="dot" x="62" y={y - 6} width="12" height="12" style={`--o:${4 + i}`} />)}
+  {[...inbound, ...outbound].map((d) => <path class="flow" d={d} />)}
+
+  <text class="t" x="40" y="56" style="--o:2">LIQUIDITY</text>
+  <text class="t" x="40" y="74" style="--o:3">PROVIDERS</text>
+  <text class="t t--fg" x="280" y="214" text-anchor="middle" style="--o:8">PREFUNDING</text>
+  <text class="t" x="520" y="56" text-anchor="end" style="--o:15">PAYMENT SERVICE</text>
+  <text class="t" x="520" y="74" text-anchor="end" style="--o:16">PROVIDERS</text>
+  <text class="t" x="160" y="392" text-anchor="middle" style="--o:22">IN</text>
+  <text class="t" x="400" y="392" text-anchor="middle" style="--o:22">OUT</text>
+</svg>

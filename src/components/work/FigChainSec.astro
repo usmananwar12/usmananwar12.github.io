@@ -1,0 +1,63 @@
+---
+/** ChainSec: the four stages of the audit pipeline, swept by a scan line. */
+import { rect, circle, diamond, head, type Stroke } from './shapes';
+
+const stages = ['FACT EXTRACTION', 'RISK SCORING', 'DETECTION LENSES', 'GATED VERIFICATION'];
+const rows = stages.map((_, i) => 62 + i * 80);
+const bars = [8, 14, 24, 12, 28, 18];
+
+/** A small glyph at the right of each row hinting at what the stage does. */
+const glyph = (i: number, y: number): Stroke[] => {
+  const o = 4 + i * 5;
+  switch (i) {
+    case 0:
+      return [
+        [`M404,${y + 20}h80`, o],
+        [`M404,${y + 28}h56`, o + 1],
+        [`M404,${y + 36}h68`, o + 2],
+      ];
+    case 1:
+      return bars.map((h, b): Stroke => [`M${408 + b * 15},${y + 42}v${-h}`, o + b * 0.5]);
+    case 2:
+      return [412, 434, 456, 478].map((cx, c): Stroke => [circle(cx, y + 28, 8), o + c]);
+    default:
+      return [
+        [diamond(432, y + 28, 13), o],
+        [`M458,${y + 28}l7,7l14,-16`, o + 2, 'd--acc d--bold'],
+      ];
+  }
+};
+
+const strokes: Stroke[] = [
+  ['M88,36v26', 0],
+  [head(88, 62, 'd', 5), 1],
+  ...rows.flatMap((y, i): Stroke[] => [
+    [rect(60, y, 440, 56), 2 + i * 5],
+    [`M116,${y}v56`, 3 + i * 5, 'd--dim'],
+    ...glyph(i, y),
+    [`M88,${y + 56}v${i === rows.length - 1 ? 26 : 24}`, 6 + i * 5],
+    [head(88, y + (i === rows.length - 1 ? 82 : 80), 'd', 5), 7 + i * 5],
+  ]),
+];
+---
+
+<svg viewBox="0 0 560 420" aria-hidden="true" focusable="false">
+  {strokes.map(([d, o, cls]) => <path class:list={['d', cls]} d={d} pathLength="1" style={`--o:${o}`} />)}
+
+  <path class="scan loop--scan" d="M44,62H516" style="--scan:296px"></path>
+
+  <text class="t" x="104" y="46" style="--o:1">SOLIDITY</text>
+  {
+    stages.map((label, i) => (
+      <>
+        <text class="t" x="88" y={rows[i] + 32} text-anchor="middle" style={`--o:${3 + i * 5}`}>
+          {String(i + 1).padStart(2, '0')}
+        </text>
+        <text class="t t--fg" x="134" y={rows[i] + 32} style={`--o:${4 + i * 5}`}>
+          {label}
+        </text>
+      </>
+    ))
+  }
+  <text class="t" x="104" y="380" style="--o:24">FINDINGS</text>
+</svg>

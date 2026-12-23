@@ -1,15 +1,25 @@
 ---
+/**
+ * Shared section heading: a numbered meta row with a hairline, then a poster
+ * title. Inside the title use <span class="out"> for hollow letters and
+ * <span class="acc"> for accent colour.
+ */
 interface Props {
   index: string;
   label: string;
   id?: string;
+  /** Optional right-aligned note in the meta row, e.g. "2025 — now". */
+  aside?: string;
 }
-const { index, label, id } = Astro.props;
+const { index, label, id, aside } = Astro.props;
 ---
 
-<div class="section-head" data-reveal>
-  <p class="section-index" data-scramble>
-    <span>0x{index}</span><span aria-hidden="true">//</span><span>{label}</span>
+<header class="shead">
+  <p class="shead__meta label">
+    <span class="shead__idx">({index})</span>
+    <span>{label}</span>
+    <span class="rule" data-reveal="line" aria-hidden="true"></span>
+    {aside && <span class="shead__aside">{aside}</span>}
   </p>
-  <h2 class="section-title" id={id}><slot /></h2>
-</div>
+  <h2 class="shead__title h-xl" id={id} data-split="lines"><slot /></h2>
+</header>
