@@ -64,6 +64,14 @@ export interface Contest {
 }
 
 export const contests: Contest[] = [
+  {
+    platform: 'SpecSiege',
+    protocol: 'EBSI Licence Registry',
+    date: '2026-11',
+    // Results announced by CODESPECT on 17 Dec 2026 (usmananwar11, shared 6th).
+    result: '6th place (tied) · 32 researchers',
+    href: 'https://specsiege.codespect.net/contests/ebsi-licence-registry',
+  },
   // { platform: 'Code4rena', protocol: 'Example Protocol', date: '2026-12', result: undefined, href: '' },
 ];
 
