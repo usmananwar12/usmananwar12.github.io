@@ -1,0 +1,1044 @@
+/* ==========================================================================
+   Mail (apps/MailApp.tsx, apps/mail/*)
+   ========================================================================== */
+.ml-app {
+  /* Local tokens: nothing in tokens.css covers these. */
+  --ml-divider: rgba(0, 0, 0, 0.52); /* column edges: dark on dark, as in macOS */
+  --ml-scroll-thumb: rgba(255, 255, 255, 0.22);
+  --ml-sheet-bg: var(--material-content-raised);
+  --ml-sidebar-w: 204px;
+  --ml-list-w: 300px;
+
+  position: relative;
+  isolation: isolate;
+  container: mlapp / inline-size;
+  height: 100%;
+  min-height: 0;
+  color: var(--text);
+  font-size: var(--text-base);
+  line-height: 1.25;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+:root[data-theme='light'] .ml-app {
+  --ml-divider: var(--hairline);
+  --ml-scroll-thumb: rgba(0, 0, 0, 0.24);
+  --ml-sheet-bg: var(--material-content);
+}
+
+:where(.ml-app) button {
+  appearance: none;
+  margin: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: default;
+  outline: none;
+}
+
+.ml-app button:focus-visible,
+.ml-app a:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+.ml-layout {
+  display: grid;
+  grid-template-columns: var(--ml-sidebar-w) minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+
+/* ── Mailboxes sidebar ───────────────────────────────────────────────────── */
+.ml-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ml-side-top {
+  flex: 0 0 var(--toolbar-h, 52px);
+}
+
+.ml-mailboxes {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 10px 10px;
+  scrollbar-color: var(--ml-scroll-thumb) transparent;
+}
+
+.ml-side-head {
+  padding: 4px 8px 5px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-subtle);
+}
+
+.ml-side-row + .ml-side-head {
+  margin-top: 12px;
+}
+
+.ml-side-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--text);
+  text-align: left;
+  cursor: default;
+}
+
+.ml-side-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  color: var(--accent);
+}
+
+.ml-side-label {
+  flex: none;
+  white-space: nowrap;
+}
+
+.ml-side-count,
+.ml-side-handle {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-subtle);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ml-side-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-side-handle {
+  font-size: var(--text-sm);
+}
+
+.ml-side-row.is-selected {
+  background: var(--fill-selected);
+}
+
+a.ml-side-row:active {
+  background: var(--fill-hover);
+}
+
+.ml-app .ml-address {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 6px 8px;
+  padding: 6px 6px 6px 8px;
+  border-radius: 6px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.ml-address:hover {
+  background: var(--fill-hover);
+  color: var(--text);
+}
+
+.ml-address:active {
+  background: var(--fill-pressed);
+}
+
+.ml-address-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ml-address svg {
+  flex: none;
+}
+
+/* ── Content pane and toolbar ────────────────────────────────────────────── */
+.ml-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--material-content);
+  box-shadow: -1px 0 0 var(--ml-divider);
+}
+
+.ml-toolbar {
+  flex: 0 0 var(--toolbar-h, 52px);
+  display: flex;
+  min-width: 0;
+}
+
+.ml-tb-list,
+.ml-tb-viewer {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ml-tb-list {
+  flex: 0 0 var(--ml-list-w);
+  padding: 0 8px 0 20px;
+  box-shadow: inset -1px 0 0 var(--ml-divider);
+}
+
+.ml-tb-viewer {
+  flex: 1;
+  padding: 0 10px 0 8px;
+}
+
+.ml-tb-title {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ml-tb-title strong {
+  font-size: var(--text-md);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ml-tb-title span {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ml-tb-space {
+  flex: 1;
+  min-width: 4px;
+}
+
+.ml-tb-gap {
+  flex: 0 1 14px;
+}
+
+.ml-tb-btn.is-on {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.ml-tb-btn.is-flagged {
+  color: var(--sys-orange);
+}
+
+.ml-tb-btn.is-flagged svg {
+  fill: currentColor;
+}
+
+.ml-narrow-back,
+.ml-narrow-compose {
+  display: none;
+}
+
+/* Toolbar buttons, the search field and push buttons are the shared ones: see apps/finder/kit.css. */
+.ml-tb-btn {
+  width: 32px;
+  min-width: 0;
+  padding: 0;
+}
+
+.ml-search {
+  flex: 0 1 180px;
+}
+
+/* ── Message list ────────────────────────────────────────────────────────── */
+.ml-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.ml-list {
+  flex: 0 0 var(--ml-list-w);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 10px 12px;
+  box-shadow: inset -1px 0 0 var(--ml-divider);
+  outline: none;
+  scrollbar-color: var(--ml-scroll-thumb) transparent;
+}
+
+.ml-row {
+  position: relative;
+  flex: none;
+  padding: 8px 10px 10px 24px;
+  border-radius: 8px;
+}
+
+.ml-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 24px;
+  right: 10px;
+  height: 1px;
+  background: var(--hairline);
+  transform: translateY(-0.5px);
+}
+
+.ml-row:first-child::before,
+.ml-row.is-selected::before,
+.ml-row.is-selected + .ml-row::before {
+  opacity: 0;
+}
+
+.ml-row-dot {
+  position: absolute;
+  top: 12px;
+  left: 8px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.ml-row.is-unread .ml-row-dot {
+  opacity: 1;
+  transform: none;
+}
+
+.ml-row-top {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.ml-row-from {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ml-row-flag {
+  flex: none;
+  align-self: center;
+  color: var(--sys-orange);
+}
+
+.ml-row-time {
+  flex: none;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ml-row-subject {
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ml-row-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-top: 1px;
+  font-size: 12px;
+  line-height: 1.32;
+  color: var(--text-muted);
+  overflow: hidden;
+}
+
+.ml-row.is-selected {
+  background: var(--fill-selected);
+}
+
+.mac-window.is-active .ml-list:focus .ml-row.is-selected {
+  background: var(--fk-selection);
+  color: var(--text-on-accent);
+}
+
+.mac-window.is-active .ml-list:focus .ml-row.is-selected :is(.ml-row-time, .ml-row-preview) {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.mac-window.is-active .ml-list:focus .ml-row.is-selected .ml-row-dot {
+  background: var(--text-on-accent);
+}
+
+.mac-window.is-active .ml-list:focus .ml-row.is-selected .ml-row-flag {
+  color: var(--text-on-accent);
+}
+
+.ml-list-empty,
+.ml-viewer-empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--text-subtle);
+}
+
+/* ── Message viewer ──────────────────────────────────────────────────────── */
+.ml-viewer {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--ml-scroll-thumb) transparent;
+}
+
+.ml-viewer-empty {
+  font-size: var(--text-xl);
+  font-weight: 500;
+}
+
+.ml-message {
+  padding: 6px 28px 32px;
+}
+
+.ml-message-head {
+  display: flex;
+  gap: 12px;
+  padding-bottom: 14px;
+  box-shadow: 0 1px 0 var(--hairline);
+}
+
+.ml-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 0.5px var(--hairline);
+}
+
+.ml-avatar.is-initial {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, #a5abb8, #858a96);
+  color: #fff;
+  font-family: var(--font-rounded);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.ml-message-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.ml-message-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.ml-message-line strong {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ml-message-line time {
+  flex: none;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ml-message-subject {
+  margin-top: 2px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.ml-message-to {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ml-message-to span {
+  color: var(--text);
+}
+
+.ml-message-body {
+  max-width: 660px;
+  padding-top: 16px;
+  font-size: 14px;
+  line-height: 1.55;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
+.ml-message-body p {
+  margin: 0 0 12px;
+}
+
+.ml-message-body strong {
+  font-weight: 600;
+}
+
+.ml-plain {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ml-message-body a,
+.ml-app .ml-link {
+  display: inline;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.ml-message-body a:hover,
+.ml-link:hover {
+  text-decoration: underline;
+}
+
+.ml-project-list {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.ml-project-list li {
+  padding: 7px 0;
+}
+
+.ml-project-list li + li {
+  box-shadow: 0 -1px 0 var(--hairline);
+}
+
+.ml-project-list em {
+  display: block;
+  font-size: 12px;
+  font-style: normal;
+  color: var(--text-muted);
+}
+
+.ml-table {
+  margin: 2px 0 14px;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 7px;
+  box-shadow: 0 0 0 1px var(--fill-pressed);
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-table th,
+.ml-table td {
+  min-width: 84px;
+  padding: 5px 12px;
+  text-align: left;
+}
+
+.ml-table th {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.ml-table td {
+  border-top: 1px solid var(--fill-pressed);
+  font-weight: 600;
+}
+
+.ml-table :is(th, td) + :is(th, td) {
+  box-shadow: inset 1px 0 0 var(--fill-pressed);
+}
+
+.ml-signature {
+  padding-top: 2px;
+  color: var(--text-muted);
+}
+
+.ml-message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 660px;
+  margin-top: 10px;
+  padding-top: 16px;
+  box-shadow: 0 -1px 0 var(--hairline);
+}
+
+/* What the mail server said about a message the visitor sent. */
+.ml-delivery {
+  max-width: 660px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius-card);
+  background: var(--fill-hover);
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.ml-delivery-row {
+  display: flex;
+  gap: 9px;
+}
+
+.ml-delivery-row > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--sys-green);
+}
+
+.ml-delivery strong {
+  font-weight: 600;
+}
+
+.ml-delivery-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ml-delivery-test {
+  margin-top: 10px;
+  padding-top: 9px;
+  box-shadow: 0 -1px 0 var(--hairline);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.ml-delivery-test code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text);
+}
+
+.ml-delivery-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 6px;
+}
+
+.ml-delivery-links a {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.ml-delivery-links a:hover {
+  text-decoration: underline;
+}
+
+/* ── New Message sheet ───────────────────────────────────────────────────── */
+.ml-compose-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  /* Set by Composer.tsx to the height an on-screen keyboard covers. */
+  padding-bottom: var(--ml-keyboard, 0px);
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.ml-compose-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--material-scrim);
+  animation: ml-fade-in var(--duration-base) var(--ease-standard) both;
+}
+
+.ml-compose {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(580px, calc(100% - 40px));
+  height: min(470px, calc(100% - 44px));
+  border-radius: var(--radius-window);
+  background: var(--ml-sheet-bg);
+  box-shadow:
+    var(--shadow-menu),
+    inset 0 0 0 0.5px var(--edge-inner);
+  overflow: hidden;
+  animation: ml-sheet-in var(--spring-snappy-duration) var(--spring-snappy) both;
+}
+
+.ml-compose-layer.is-closing .ml-compose-scrim,
+.ml-compose-layer.is-sent .ml-compose-scrim {
+  animation: ml-fade-out var(--duration-base) var(--ease-in) both;
+}
+
+.ml-compose-layer.is-closing {
+  pointer-events: none;
+}
+
+.ml-compose-layer.is-closing .ml-compose {
+  animation: ml-sheet-out var(--duration-fast) var(--ease-in) both;
+}
+
+/* Sent: the sheet leaves through the top of the window, gathering speed. */
+.ml-compose-layer.is-sent .ml-compose {
+  animation: ml-sheet-sent 440ms cubic-bezier(0.5, 0, 0.9, 0.35) both;
+  pointer-events: none;
+}
+
+@keyframes ml-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ml-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ml-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.955);
+  }
+}
+
+@keyframes ml-sheet-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes ml-sheet-sent {
+  18% {
+    transform: translateY(7px) scale(0.985);
+  }
+
+  to {
+    transform: translateY(-140%) scale(0.9);
+  }
+}
+
+.ml-compose-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 10px;
+  box-shadow: 0 1px 0 var(--hairline);
+}
+
+.ml-compose-head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ml-app .ml-round-btn,
+.ml-app .ml-send-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.ml-app .ml-round-btn {
+  background: var(--fill-control);
+  color: var(--text-muted);
+}
+
+.ml-round-btn:hover {
+  color: var(--text);
+}
+
+.ml-round-btn:active {
+  background: var(--fill-pressed);
+}
+
+.ml-app .ml-send-btn {
+  background: var(--accent);
+  color: var(--text-on-accent);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.26), 0 0.5px 1.5px rgba(0, 0, 0, 0.28);
+  transition: transform var(--spring-snappy-duration) var(--spring-snappy);
+}
+
+.ml-send-btn:not(:disabled):active {
+  transform: scale(0.9);
+  filter: brightness(0.9);
+}
+
+.ml-app .ml-send-btn:focus-visible {
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+.ml-spinner {
+  width: 16px;
+  height: 16px;
+  animation: ml-spin 0.8s steps(8) infinite;
+}
+
+@keyframes ml-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ml-field {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin: 0 16px;
+  box-shadow: 0 1px 0 var(--hairline);
+}
+
+.ml-field label {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.ml-field input {
+  flex: 1;
+  min-width: 0;
+  height: 33px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  font-size: var(--text-base);
+  color: var(--text);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.ml-field input::placeholder,
+.ml-field input {
+  text-overflow: ellipsis;
+}
+
+.ml-compose-body::placeholder {
+  color: var(--text-subtle);
+}
+
+.ml-token {
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: rgba(var(--accent-rgb), 0.2);
+  color: var(--text);
+}
+
+.ml-field-lock {
+  color: var(--text-subtle);
+}
+
+.ml-compose-body {
+  flex: 1;
+  min-height: 60px;
+  padding: 12px 16px;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: none;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  user-select: text;
+  -webkit-user-select: text;
+  scrollbar-color: var(--ml-scroll-thumb) transparent;
+}
+
+.ml-compose-error {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 12px 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--sys-red) 16%, transparent);
+  line-height: 1.35;
+  user-select: text;
+  -webkit-user-select: text;
+  animation: ml-fade-in var(--duration-fast) var(--ease-standard) both;
+}
+
+.ml-compose-error svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--sys-red);
+}
+
+/* ── A narrower window: tighter columns ──────────────────────────────────── */
+@container mlapp (max-width: 800px) {
+  .ml-app {
+    --ml-sidebar-w: 176px;
+    --ml-list-w: 236px;
+  }
+
+  .ml-side-handle,
+  .ml-tb-extra {
+    display: none;
+  }
+
+  .ml-message {
+    padding: 6px 20px 28px;
+  }
+}
+
+/* ── One column at a time: phones ────────────────────────────────────────── */
+@container mlapp (max-width: 600px) {
+  .ml-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ml-app[data-narrow-pane='mailboxes'] .ml-main,
+  .ml-app:not([data-narrow-pane='mailboxes']) .ml-sidebar {
+    display: none;
+  }
+
+  .ml-main {
+    box-shadow: none;
+  }
+
+  .ml-app[data-narrow-pane='mailboxes'] .ml-sidebar,
+  .ml-app[data-narrow-pane='list'] .ml-list {
+    animation: ml-pane-back var(--spring-smooth-duration) var(--spring-smooth) both;
+  }
+
+  .ml-app[data-narrow-pane='message'] .ml-viewer {
+    animation: ml-pane-forward var(--spring-smooth-duration) var(--spring-smooth) both;
+  }
+
+  .ml-side-row {
+    height: 40px;
+    font-size: var(--text-md);
+  }
+
+  .ml-side-handle {
+    display: block;
+  }
+
+  .ml-list {
+    flex-basis: 100%;
+    box-shadow: none;
+  }
+
+  .ml-tb-list {
+    flex: 1;
+    padding: 0 8px 0 calc(var(--tl-reserve, 84px) - 6px);
+    box-shadow: none;
+  }
+
+  .ml-tb-viewer {
+    padding-left: calc(var(--tl-reserve, 84px) - 6px);
+  }
+
+  .ml-narrow-back {
+    display: flex;
+    align-items: center;
+    height: 28px;
+    padding-right: 6px;
+    border-radius: var(--radius-control);
+    color: var(--accent);
+    font-size: var(--text-md);
+  }
+
+  .ml-narrow-compose {
+    display: grid;
+  }
+
+  .ml-app[data-narrow-pane='list'] .ml-viewer,
+  .ml-app[data-narrow-pane='list'] .ml-tb-viewer,
+  .ml-app[data-narrow-pane='message'] .ml-list,
+  .ml-app[data-narrow-pane='message'] .ml-tb-list,
+  .ml-search,
+  .ml-tb-gap {
+    display: none;
+  }
+
+  .ml-row {
+    padding-top: 10px;
+    padding-bottom: 12px;
+  }
+
+  .ml-message {
+    padding: 4px 18px 28px;
+  }
+
+  .ml-message-line {
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  /* One column: the sheet hangs from under the toolbar, clear of the traffic lights. */
+  .ml-compose-layer {
+    align-items: start;
+    padding-top: var(--toolbar-h, 52px);
+  }
+
+  .ml-compose {
+    width: calc(100% - 16px);
+    height: calc(100% - 8px);
+  }
+}
+
+@keyframes ml-pane-forward {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+@keyframes ml-pane-back {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+}

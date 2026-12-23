@@ -1,42 +1,99 @@
-# UsmanOS — Interactive MacBook Portfolio Prototype
+# UsmanOS: interactive MacBook portfolio
 
-This folder contains the standalone macOS Sequoia/Sonoma-inspired portfolio prototype for **Usman Anwar**. None of the existing root website files were modified.
+A macOS desktop in the browser that doubles as **Usman Anwar's** portfolio. React 19, TypeScript, Vite and plain CSS, with no UI library. It is separate from the main site in the repository root.
 
-## Run Locally
+## Run it
 
 ```bash
 cd macbook-os
+npm install
 npm run dev
 ```
 
-Then open **http://localhost:5173** in your browser.
+Then open **http://localhost:5173**. `npm run build` type-checks and builds to `dist/`.
 
-### Live Email Sending (Nodemailer)
+### Sending mail
 
-The Mail app posts to `/api/send-email` (handled automatically during `npm run dev` via Vite middleware, and ready for Vercel serverless deployment via `api/send-email.mjs`). It sends **two** emails:
-1. The visitor's message to `usmananwar9957@gmail.com` (with `Reply-To` set to the visitor's email).
-2. A branded confirmation email back to the visitor's `From:` email address.
+The Mail app posts to `/api/send-email`: a Vite middleware locally, `api/send-email.mjs` on Vercel. It sends two emails: the visitor's message to Usman (`Reply-To` set to the visitor) and a confirmation back to the visitor.
 
-To deliver straight into real Gmail inboxes:
-```bash
-cp .env.example .env
-```
-Then paste a 16-character Gmail App Password into `SMTP_PASS` inside `macbook-os/.env` and restart `npm run dev`. Without `.env`, Nodemailer automatically falls back to an Ethereal sandbox test account and displays clickable preview URLs for both emails directly inside the Mail window.
+To deliver to real inboxes, create `macbook-os/.env` and restart the dev server:
 
-## What's Inside
+| Variable | Value |
+|---|---|
+| `SMTP_USER` | The Gmail address to send from |
+| `SMTP_PASS` | A 16-character Gmail App Password |
+| `SMTP_HOST`, `SMTP_PORT` | Optional. Default `smtp.gmail.com`, `465` |
+| `OWNER_EMAIL` | Optional. Where visitors' messages go |
+| `VITE_MAIL_API_URL` | Optional. Base URL of the mail API when it is hosted elsewhere |
 
-- **macOS Lock Screen**: Live date/clock, Usman's profile avatar, click or press `Enter` to unlock as Guest.
-- **Desktop & Widgets**: Live status widget, interactive multi-chain switcher (EVM, Starknet, Stellar, XRPL, Solana), Quick Tour sticky note, desktop icons, and right-click context menu.
-- **Full Window Manager**: Drag windows, resize from any edge/corner, minimize to Dock, maximize/double-click titlebar, z-index focus stacking, and `⌘K` / `Ctrl+K` Spotlight Search.
-- **Control Center & System Settings**: Dark/Light mode toggle, 5 wallpapers, 5 accent colors, brightness slider, Dock magnification toggle, subtle macOS UI sound effects, and **About This Mac**.
-- **10 Interactive Apps**:
-  1. **Finder** — Projects (`PayMate`, `CredMate`, `DeFa Marketplace`, `Private RWA & Lending`, `ChainSec`, `DeKYC`), Experience, Audits & Tech Stack with Grid/List view and Inspector pane.
-  2. **Notes** — About Me, Engineering Principles, DeFa Experience, plus an editable Visitor Scratchpad & ability to create new notes.
-  3. **VS Code** — Tech Stack matrix (`Core` / `Working`) plus Solidity (`PayMatePool.sol`), Cairo (`cred_mate.cairo`), and `chainsec.config.json`.
-  4. **Terminal** — Interactive Zsh CLI (`help`, `whoami`, `neofetch`, `projects`, `experience`, `skills`, `audits`, `socials`, `open <app>`, `theme dark|light`, `clear`, Tab autocomplete & command history).
-  5. **ChainSec Audit Lab** — PayMate Pre-Production Audit (2 High, 10 Medium, 4 Low = 16 findings), visual severity bars, ChainSec 5-stage AI audit pipeline, Focus Areas & Audit Platforms.
-  6. **Safari** — Bookmarks, GitHub profiles (`usmananwar11` & `usmananwar12`), ChainSec README & Multi-Chain overview.
-  7. **Preview (`Resume.pdf`)** — Zoomable, print/save-to-PDF resume view.
-  8. **Mail** — Pre-addressed email composer (`usmananwar9957@gmail.com`), one-click copy email, and social links.
-  9. **System Settings** — Customize appearance, wallpaper, accent color, dock & sounds.
-  10. **Trash** — Developer easter egg (`reentrancy_bug_fixed.sol`, `sleep_schedule_hackathon.bak`, etc.) with working Empty Trash.
+Without `SMTP_USER` and `SMTP_PASS`, Nodemailer uses an Ethereal test account and nothing reaches a real inbox.
+
+## What's inside
+
+**The system**
+
+- Boot sequence, lock screen, sleep, restart and shut down, with synthesized sounds.
+- Windows that drag, resize, tile, zoom and minimize into the Dock with the genie effect.
+- Mission Control, Launchpad, Spotlight with inline maths, and an app switcher.
+- Menu bar with real per-app menus, Control Center, Notification Center and banners.
+- Desktop icons, widgets, a context menu, and seven wallpapers (two of them live).
+- Light and dark appearance and accent colors. Settings persist in `localStorage`.
+
+**The apps**
+
+| App | What it shows |
+|---|---|
+| Finder | Projects, experience, audits and tech stack, with four views and Quick Look |
+| Notes | About Usman, engineering principles, and a scratchpad for visitors |
+| Visual Studio Code | Tech stack README, Solidity and Cairo samples |
+| Terminal | A zsh-style shell with a virtual file system. Type `help` |
+| ChainSec | The PayMate audit: 16 findings by severity, pipeline, focus areas |
+| Safari | The live portfolio site, plus GitHub and project pages |
+| Spotify | Usman's playlists, driving Now Playing in Control Center |
+| Preview | The resume: zoom, find, print |
+| Mail | Write to Usman |
+| System Settings | Appearance, wallpaper, Dock, sound, Wi-Fi, Focus and more |
+| Trash | See for yourself |
+
+## Shortcuts
+
+| Keys | Action |
+|---|---|
+| ⌘K or Ctrl+K | Spotlight |
+| F3 or Ctrl+↑ | Mission Control (also the top-left hot corner) |
+| F4 | Launchpad |
+| ⌥Tab | App switcher |
+
+## Jumping to a state
+
+Add these to the URL while developing or taking screenshots:
+
+| Parameter | Effect |
+|---|---|
+| `skip=1` | Skip boot and lock |
+| `open=finder,notes` | Open these apps (empty for none) |
+| `theme=light` or `dark` | Force appearance |
+| `wallpaper=<id>`, `accent=<id>` | Force wallpaper or accent |
+| `overlay=spotlight`, `launchpad`, `mission-control`, `about-mac` | Open a full-screen layer |
+| `panel=control-center`, `notification-center` | Open a menu bar panel |
+| `power=booting`, `locked`, `sleeping`, `off` | Start in a power state |
+| `welcome=0` | Suppress the welcome banner |
+
+`window.__os` exposes the store's actions in the console.
+
+## How the code is laid out
+
+| Path | Contents |
+|---|---|
+| `src/os/` | The state store (`useOS`, `os.*`), the app registry, motion tokens, window motion |
+| `src/components/` | The system UI: menu bar, Dock, windows, overlays, lock screen, desktop |
+| `src/components/ui/Menu.tsx` | The one native menu used everywhere |
+| `src/apps/` | One file per app, with its parts in a folder beside it. Each app loads as its own chunk |
+| `src/data/` | Portfolio content, wallpapers and music. Edit these to change what the apps say |
+| `src/styles/` | `tokens.css` for design tokens, then one stylesheet per area |
+| `server/`, `api/` | The mailer and its Vercel function |
+
+Two conventions to know when adding an app:
+
+- Register it in `src/os/apps.ts`. With `chrome: 'unified'` it draws its own toolbar under the traffic lights and marks the drag area with `data-window-drag`.
+- To restart, shut down or log out, call `requestPower` in `components/menubar/powerPrompt.ts` so the visitor is asked first.

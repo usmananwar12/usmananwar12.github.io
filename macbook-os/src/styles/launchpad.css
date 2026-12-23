@@ -1,0 +1,405 @@
+/* ==========================================================================
+   Launchpad (components/Launchpad.tsx)
+   A blurred copy of the wallpaper with the app grid floating on it. The Dock
+   and menu bar sit above this layer; windows are covered.
+
+   Launchpad is drawn on the wallpaper, not on a material, so its ink does not
+   follow the theme: the real one is white-on-blur in both appearances. These
+   are the only values here that no token in tokens.css covers.
+   ========================================================================== */
+.lp {
+  --lp-ink: #ffffff;
+  --lp-ink-muted: rgba(255, 255, 255, 0.62);
+  --lp-ink-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 0 14px rgba(0, 0, 0, 0.32);
+  --lp-dim: rgba(0, 0, 0, 0.3);
+  --lp-frost: blur(36px) saturate(150%);
+  --lp-field: rgba(255, 255, 255, 0.13);
+  --lp-field-top: rgba(255, 255, 255, 0.19);
+  --lp-field-edge: rgba(255, 255, 255, 0.22);
+  --lp-field-shine: rgba(255, 255, 255, 0.16);
+  --lp-plate: rgba(255, 255, 255, 0.17);
+  --lp-plate-edge: rgba(255, 255, 255, 0.2);
+  --lp-clear-x: rgba(40, 40, 43, 0.9);
+  --lp-icon-shadow: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.32)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+  --lp-plate-pad: 9px;
+  --lp-search-w: 250px;
+  /* Magnifier (13) + gap (6) + the word "Search" (~44) is what sits centred while the field is empty. */
+  --lp-search-shift: calc((var(--lp-search-w) - 63px) / 2 - 10px);
+
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-launchpad);
+  color: var(--lp-ink);
+  font-size: var(--text-base);
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+  overflow: hidden;
+}
+
+:root[data-theme='light'] .lp {
+  --lp-dim: rgba(0, 0, 0, 0.2);
+}
+
+/* Leaving: nothing in it answers any more, but the layer itself still swallows clicks
+   until it is gone, so the second half of a double-click never reaches the desktop. */
+.lp[data-state='closing'] .lp-stage {
+  pointer-events: none;
+}
+
+/* ── Backdrop ───────────────────────────────────────────────────────────
+   Two layers. The frost pulls the live desktop out of focus, so windows melt
+   instead of ghosting through a cross-fade; the blurred copy of the wallpaper
+   then fades in over it and the windows are gone. Closing runs both backwards:
+   the desktop comes back into focus. */
+.lp-frost {
+  position: absolute;
+  inset: 0;
+  -webkit-backdrop-filter: blur(0px) saturate(100%);
+  backdrop-filter: blur(0px) saturate(100%);
+}
+
+.lp[data-state='open'] .lp-frost {
+  -webkit-backdrop-filter: var(--lp-frost);
+  backdrop-filter: var(--lp-frost);
+  /* Once the wallpaper copy covers it, the frost stops rendering: a full-screen blur is not free. */
+  visibility: hidden;
+  transition:
+    backdrop-filter var(--duration-window) var(--ease-out),
+    -webkit-backdrop-filter var(--duration-window) var(--ease-out),
+    visibility 0s linear calc(var(--duration-scene) + 60ms);
+}
+
+/* Focus returns evenly; an ease-in here would hold the blur and then snap sharp at the very end. */
+.lp[data-state='closing'] .lp-frost {
+  transition:
+    backdrop-filter var(--duration-window) var(--ease-standard),
+    -webkit-backdrop-filter var(--duration-window) var(--ease-standard);
+}
+
+.lp-backdrop {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  will-change: opacity;
+}
+
+/* <Wallpaper blurred /> brings its own blur, bleed and (for the live wallpapers) a cheap
+   low-resolution canvas. It is position: fixed, so this box only has to exist. */
+.lp-wall {
+  position: absolute;
+  inset: 0;
+}
+
+/* The copy must not replay the wallpaper's own entrance under a full-screen blur. */
+.lp-wall * {
+  animation: none !important;
+}
+
+.lp-dim {
+  position: absolute;
+  inset: 0;
+  background: var(--lp-dim);
+}
+
+.lp[data-state='open'] .lp-backdrop {
+  opacity: 1;
+  transition: opacity var(--duration-scene) var(--ease-standard);
+}
+
+.lp[data-state='closing'] .lp-backdrop {
+  transition: opacity var(--duration-window) var(--ease-in);
+}
+
+/* ── Stage: everything that zooms ───────────────────────────────────────── */
+.lp-stage {
+  position: absolute;
+  inset: var(--menubar-h) 0 var(--dock-reserve);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 0;
+  transform: scale(1.25);
+  transform-origin: 50% 46%;
+  will-change: transform, opacity;
+}
+
+.lp[data-state='open'] .lp-stage {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform var(--spring-gentle-duration) var(--spring-gentle),
+    opacity var(--duration-window) var(--ease-standard);
+}
+
+/* Leaving is the same move backwards, in half the time. */
+.lp[data-state='closing'] .lp-stage {
+  opacity: 0;
+  transform: scale(1.2);
+  transition:
+    transform var(--duration-window) var(--ease-in),
+    opacity var(--duration-base) var(--ease-in);
+}
+
+/* ── Search field ───────────────────────────────────────────────────────── */
+.lp-search {
+  position: relative;
+  flex: none;
+  display: block;
+  width: var(--lp-search-w);
+  max-width: calc(100vw - 48px);
+  height: 30px;
+  margin: 37px 0 23px;
+  border-radius: 10px;
+  /* A pane of frosted glass lying on the wallpaper: lit along its top edge, shaded underneath. */
+  background: linear-gradient(to bottom, var(--lp-field-top), var(--lp-field));
+  box-shadow:
+    inset 0 0 0 0.5px var(--lp-field-edge),
+    inset 0 0.5px 0 0.5px var(--lp-field-shine),
+    0 1px 2px rgba(0, 0, 0, 0.18),
+    0 4px 14px rgba(0, 0, 0, 0.14);
+  overflow: hidden;
+  cursor: text;
+}
+
+.lp-search-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 28px 0 10px;
+  /* Empty: magnifier and placeholder rest in the middle. They slide home on the first keystroke. */
+  transform: translateX(var(--lp-search-shift));
+  transition: transform var(--spring-snappy-duration) var(--spring-snappy);
+}
+
+.lp-search.has-query .lp-search-field {
+  transform: none;
+}
+
+.lp-search-glyph {
+  flex: none;
+  color: var(--lp-ink-muted);
+}
+
+.lp-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--lp-ink);
+  font-size: var(--text-base);
+  font-weight: 400;
+  caret-color: var(--accent);
+}
+
+.lp-search input::placeholder {
+  color: var(--lp-ink-muted);
+  opacity: 1;
+}
+
+.lp-search-clear {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--lp-ink-muted);
+  cursor: default;
+}
+
+.lp-search-clear:active {
+  color: var(--lp-ink);
+}
+
+.lp-search-clear:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+/* ── Grid ───────────────────────────────────────────────────────────────── */
+.lp-pages {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  /* Room for the selection plate, which stands proud of the first row. */
+  padding-top: 14px;
+  /* The grid is sized to fit; scrolling is only the safety net for a very small window. */
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+
+.lp-pages::-webkit-scrollbar {
+  display: none;
+}
+
+.lp-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--lp-cols), var(--lp-pitch-x));
+  grid-auto-rows: var(--lp-pitch-y);
+  justify-content: center;
+}
+
+.lp-app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+  outline: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lp-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--lp-icon);
+  height: var(--lp-icon);
+  filter: var(--lp-icon-shadow);
+  transition:
+    transform var(--spring-snappy-duration) var(--spring-snappy),
+    filter var(--duration-instant) var(--ease-standard);
+}
+
+/* Keyboard selection: the pale plate the real Launchpad lays behind an icon.
+   It belongs to the button, not the icon, so the icon's drop shadow does not fall from it too. */
+.lp-app::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--lp-plate-pad) * -1);
+  left: 50%;
+  width: calc(var(--lp-icon) + var(--lp-plate-pad) * 2);
+  height: calc(var(--lp-icon) + var(--lp-plate-pad) * 2);
+  margin-left: calc(var(--lp-icon) / -2 - var(--lp-plate-pad));
+  border-radius: 26%;
+  background: var(--lp-plate);
+  box-shadow: inset 0 0 0 0.5px var(--lp-plate-edge);
+  opacity: 0;
+}
+
+.lp-app.is-selected::before {
+  opacity: 1;
+}
+
+/* A pressed icon darkens, exactly as it does in the Dock and Finder. */
+.lp-app:active .lp-icon {
+  filter: brightness(0.68) var(--lp-icon-shadow);
+}
+
+/* The launched icon swells towards the viewer while the rest zooms away. */
+.lp-app.is-launched .lp-icon {
+  transform: scale(1.16);
+}
+
+.lp-label {
+  max-width: calc(var(--lp-pitch-x) - 10px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-base);
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: -0.003em;
+  color: var(--lp-ink);
+  text-shadow: var(--lp-ink-shadow);
+}
+
+.lp-empty {
+  margin: 12vh 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 400;
+  color: var(--lp-ink-muted);
+  text-shadow: var(--lp-ink-shadow);
+}
+
+/* ── Page dots ──────────────────────────────────────────────────────────── */
+.lp-dots {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  height: 40px;
+}
+
+.lp-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.36);
+}
+
+.lp-dot.is-current {
+  background: rgba(255, 255, 255, 0.94);
+}
+
+/* ── Phones ─────────────────────────────────────────────────────────────── */
+.lp.is-phone .lp-search {
+  height: 36px;
+  margin: 21px 0 13px;
+  border-radius: 12px;
+  --lp-search-w: min(320px, calc(100vw - 48px));
+}
+
+.lp.is-phone .lp-search input {
+  /* 16px keeps iOS from zooming the page when the field takes focus. */
+  font-size: 16px;
+}
+
+.lp.is-phone .lp-search-field {
+  --lp-search-shift: calc((var(--lp-search-w) - 76px) / 2 - 10px);
+}
+
+.lp.is-phone .lp-app {
+  gap: 6px;
+}
+
+.lp.is-phone .lp-label {
+  max-width: calc(var(--lp-pitch-x) - 2px);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 14px;
+}
+
+.lp.is-phone {
+  --lp-plate-pad: 6px;
+}
+
+/* ── Short viewports (a phone on its side) ──────────────────────────────── */
+@media (max-height: 520px) {
+  .lp .lp-search {
+    margin: 11px 0 7px;
+  }
+
+  .lp .lp-dots {
+    height: 16px;
+  }
+
+  .lp .lp-app {
+    gap: 5px;
+  }
+}

@@ -1,0 +1,735 @@
+/* ==========================================================================
+   Spotlight (components/Spotlight.tsx) and About This Mac (AboutMacModal.tsx)
+   Neither dims the screen: both float over a desktop that stays live.
+   ========================================================================== */
+
+:root {
+  /* Local to this file: sizes no shared token covers. */
+  --spotlight-width: 680px;
+  --spotlight-screen-h: 100dvh;
+  --spotlight-top: calc(var(--spotlight-screen-h) * 0.22);
+  --spotlight-field-h: 56px;
+  --spotlight-max-results: 436px;
+  --about-mac-width: 300px;
+
+  /* A second, thinner coat over --material-panel. Spotlight is a text field first, so it must stay
+     legible when the panel floats over the opposite extreme (dark glass on a white page, or the reverse). */
+  --spotlight-lift: rgba(30, 30, 32, 0.34);
+
+  /* System Settings style icon tiles. The two neutrals have no --sys-* token. */
+  --spotlight-tile-graphite: #3a3a3d;
+  --spotlight-tile-black: #1b1b1d;
+
+  /* Push button face: a control that sits on window material, lit from above. */
+  --about-mac-button-fill: rgba(255, 255, 255, 0.16);
+  --about-mac-button-fill-pressed: rgba(255, 255, 255, 0.26);
+  --about-mac-button-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.28), 0 1px 1.5px rgba(0, 0, 0, 0.3);
+}
+
+:root[data-theme='light'] {
+  --spotlight-lift: rgba(255, 255, 255, 0.52);
+  --about-mac-button-fill: #ffffff;
+  --about-mac-button-fill-pressed: #ececee;
+  --about-mac-button-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14), 0 1px 1.5px rgba(0, 0, 0, 0.16);
+}
+
+@supports not (height: 1dvh) {
+  :root {
+    --spotlight-screen-h: 100vh;
+  }
+}
+
+/* ── Spotlight ──────────────────────────────────────────────────────────── */
+
+.spotlight {
+  position: fixed;
+  top: var(--spotlight-top);
+  left: 0;
+  right: 0;
+  z-index: var(--z-spotlight);
+  display: flex;
+  justify-content: center;
+  padding: 0 12px;
+  /* Only the panel takes the pointer; the desktop around it stays clickable. */
+  pointer-events: none;
+}
+
+.spotlight-panel {
+  width: min(var(--spotlight-width), 100%);
+  border-radius: var(--radius-panel);
+  background:
+    linear-gradient(var(--spotlight-lift), var(--spotlight-lift)),
+    var(--material-panel);
+  -webkit-backdrop-filter: var(--blur-panel);
+  backdrop-filter: var(--blur-panel);
+  box-shadow:
+    var(--shadow-panel),
+    inset 0 0 0 0.5px var(--edge-inner),
+    inset 0 0.5px 0 0 var(--edge-highlight);
+  color: var(--text);
+  font-size: var(--text-base);
+  overflow: hidden;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+  transform-origin: 50% calc(var(--spotlight-field-h) / 2);
+  animation: spotlight-in 140ms var(--ease-out) both;
+}
+
+.spotlight.is-closing .spotlight-panel {
+  animation: spotlight-out 110ms var(--ease-in) both;
+  pointer-events: none;
+}
+
+@keyframes spotlight-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes spotlight-out {
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+.spotlight-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--spotlight-field-h);
+  padding: 0 14px 0 17px;
+}
+
+.spotlight-glyph {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.spotlight-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.spotlight-input,
+.spotlight-ghost {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 300;
+  letter-spacing: 0.005em;
+  line-height: var(--spotlight-field-h);
+}
+
+.spotlight-input {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  caret-color: var(--accent);
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.spotlight-input::placeholder {
+  color: var(--text-subtle);
+  opacity: 1;
+}
+
+.spotlight-input::selection {
+  background: rgba(var(--accent-rgb), 0.45);
+}
+
+/* The inline completion: drawn behind the input, in step with what was typed. */
+.spotlight-ghost {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.spotlight-ghost-typed {
+  visibility: hidden;
+}
+
+.spotlight-ghost-completion {
+  color: var(--text-muted);
+}
+
+.spotlight-ghost-hint {
+  color: var(--text-subtle);
+}
+
+.spotlight-field-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  animation: spotlight-icon-in var(--duration-fast) var(--ease-standard) both;
+}
+
+@keyframes spotlight-icon-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+
+/* The results area. Its height is set from JS to fit the list, and eased here. */
+.spotlight-clip {
+  position: relative;
+  height: 0;
+  overflow: hidden;
+  transition: height var(--duration-base) var(--ease-out);
+}
+
+.spotlight-clip::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: 1px;
+  background: var(--hairline);
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.spotlight-panel.has-results .spotlight-clip::before {
+  opacity: 1;
+}
+
+.spotlight-results {
+  /* --spotlight-viewport-h is the visible height, written by Spotlight.tsx (it shrinks under a phone keyboard). */
+  max-height: min(
+    var(--spotlight-max-results),
+    calc(var(--spotlight-viewport-h, var(--spotlight-screen-h)) - var(--spotlight-top) - var(--spotlight-field-h) - 28px)
+  );
+  padding: 5px 8px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.spotlight-results::-webkit-scrollbar {
+  display: none;
+}
+
+.spotlight-section-title {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding: 3px 10px 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.spotlight-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  /* Leaves room when a keyboard move scrolls a row to the edge of the list. */
+  scroll-margin: 6px;
+}
+
+.spotlight-row.is-selected {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.spotlight-row-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+}
+
+.spotlight-row-icon svg {
+  display: block;
+}
+
+.spotlight-row-text {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.spotlight-row-title {
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spotlight-match {
+  background: none;
+  color: inherit;
+  font-weight: 600;
+}
+
+.spotlight-row-subtitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+}
+
+.spotlight-row-kind {
+  flex-shrink: 0;
+  padding-left: 8px;
+  color: var(--text-subtle);
+}
+
+.spotlight-row.is-selected .spotlight-row-subtitle,
+.spotlight-row.is-selected .spotlight-row-kind,
+.spotlight-row.is-selected .spotlight-answer-detail {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* Top Hit: a taller row, name over description. */
+.spotlight-row--top,
+.spotlight-row--answer {
+  gap: 12px;
+  height: 52px;
+}
+
+.spotlight-row--top .spotlight-row-icon,
+.spotlight-row--answer .spotlight-row-icon {
+  width: 36px;
+}
+
+.spotlight-row--top .spotlight-row-text,
+.spotlight-row--answer .spotlight-row-text {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
+}
+
+.spotlight-row--top .spotlight-row-title {
+  font-size: var(--text-md);
+  line-height: 19px;
+}
+
+.spotlight-row--top .spotlight-row-subtitle {
+  font-size: 12px;
+  line-height: 15px;
+}
+
+/* An inline answer: the sum above, the result in large type. */
+.spotlight-row--answer {
+  height: 68px;
+}
+
+.spotlight-answer-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 15px;
+}
+
+.spotlight-answer-headline {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 300;
+  line-height: 34px;
+  font-variant-numeric: tabular-nums;
+}
+
+.spotlight-empty {
+  display: grid;
+  place-items: center;
+  height: 58px;
+  padding-top: 3px;
+  color: var(--text-subtle);
+  font-size: var(--text-md);
+}
+
+/* Result tiles: the white-glyph-on-colour squares System Settings uses. */
+.spotlight-tile {
+  --tile: var(--sys-gray);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-icon);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tile) 80%, #ffffff) 0%, var(--tile) 100%);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.35),
+    inset 0 0 0 0.5px rgba(0, 0, 0, 0.12),
+    0 0.5px 1.5px rgba(0, 0, 0, 0.28);
+  color: #ffffff;
+}
+
+.spotlight-tile--graphite {
+  --tile: var(--spotlight-tile-graphite);
+}
+.spotlight-tile--black {
+  --tile: var(--spotlight-tile-black);
+}
+.spotlight-tile--gray {
+  --tile: var(--sys-gray);
+}
+.spotlight-tile--blue {
+  --tile: var(--sys-blue);
+}
+.spotlight-tile--indigo {
+  --tile: var(--sys-indigo);
+}
+.spotlight-tile--purple {
+  --tile: var(--sys-purple);
+}
+.spotlight-tile--green {
+  --tile: var(--sys-green);
+}
+.spotlight-tile--teal {
+  --tile: var(--sys-teal);
+}
+.spotlight-tile--orange {
+  --tile: var(--sys-orange);
+}
+.spotlight-tile--red {
+  --tile: var(--sys-red);
+}
+.spotlight-tile--pink {
+  --tile: var(--sys-pink);
+}
+
+@media (max-width: 768px) {
+  :root {
+    --spotlight-top: calc(var(--menubar-h) + 10px);
+    --spotlight-field-h: 50px;
+  }
+
+  .spotlight {
+    padding: 0 10px;
+  }
+
+  .spotlight-input,
+  .spotlight-ghost {
+    font-size: 20px;
+  }
+
+  .spotlight-ghost-hint {
+    display: none;
+  }
+
+  .spotlight-row {
+    height: 40px;
+  }
+
+  .spotlight-row--top {
+    height: 54px;
+  }
+
+  .spotlight-row--answer {
+    height: 68px;
+  }
+
+  /* One line is all a phone has room for: the name and what it is. */
+  .spotlight-row:not(.spotlight-row--top) .spotlight-row-subtitle {
+    display: none;
+  }
+}
+
+/* ── About This Mac ─────────────────────────────────────────────────────── */
+
+.about-mac {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  /* Optical centre: a little above the middle of the space between menu bar and Dock. */
+  padding: calc(var(--menubar-h) + 8px) 16px calc(var(--dock-reserve) + 6vh);
+  pointer-events: none;
+}
+
+/* Launchpad and Mission Control take the whole screen: this window waits behind them like any other. */
+.macos-desktop-shell[data-overlay='launchpad'] .about-mac,
+.macos-desktop-shell[data-overlay='mission-control'] .about-mac {
+  visibility: hidden;
+}
+
+.about-mac-mover {
+  max-width: 100%;
+  max-height: 100%;
+  display: flex;
+  will-change: transform;
+}
+
+.about-mac-window {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--about-mac-width);
+  max-width: 100%;
+  max-height: 100%;
+  padding: 46px 20px 16px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  border-radius: var(--radius-window);
+  background: var(--material-window);
+  -webkit-backdrop-filter: var(--blur-window);
+  backdrop-filter: var(--blur-window);
+  box-shadow:
+    var(--shadow-active),
+    inset 0 0 0 0.5px var(--edge-inner),
+    inset 0 0.5px 0 0 var(--edge-highlight);
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 14px;
+  text-align: center;
+  outline: 0;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+  touch-action: none;
+  transform-origin: 50% 50%;
+  animation:
+    about-mac-pop var(--spring-snappy-duration) var(--spring-snappy) both,
+    about-mac-fade var(--duration-fast) var(--ease-standard) both;
+  transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.about-mac-window::-webkit-scrollbar {
+  display: none;
+}
+
+/* Too tall for the screen (a phone on its side): a touch scrolls the contents, so it cannot also drag. */
+.about-mac-window.is-scrollable {
+  touch-action: pan-y;
+}
+
+.about-mac-window.is-inactive {
+  box-shadow:
+    var(--shadow-inactive),
+    inset 0 0 0 0.5px var(--edge-inner),
+    inset 0 0.5px 0 0 var(--edge-highlight);
+}
+
+.about-mac.is-closing .about-mac-window {
+  animation: about-mac-close 140ms var(--ease-in) both;
+  pointer-events: none;
+}
+
+@keyframes about-mac-pop {
+  from {
+    transform: scale(0.86);
+  }
+}
+
+@keyframes about-mac-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes about-mac-close {
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+.about-mac-lights {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 8px;
+  padding: 13px 13px 10px;
+}
+
+.about-mac-light {
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tl-inactive);
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+  cursor: default;
+}
+
+.about-mac-light--close {
+  background: var(--tl-close);
+}
+
+.about-mac-window.is-inactive .about-mac-light--close {
+  background: var(--tl-inactive);
+}
+
+/* Hovering the group lights the close button back up, even on an inactive window. */
+.about-mac-window.is-inactive .about-mac-lights:hover .about-mac-light--close {
+  background: var(--tl-close);
+}
+
+.about-mac-light svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: rgba(77, 0, 0, 0.72);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  opacity: 0;
+}
+
+.about-mac-lights:hover .about-mac-light svg,
+.about-mac-light:focus-visible svg {
+  opacity: 1;
+}
+
+.about-mac-light--close:active {
+  filter: brightness(0.78);
+}
+
+.about-mac-light:focus-visible,
+.about-mac-button:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+/* The MacBook: an SVG body with a window cut out, the wallpaper showing through from behind. */
+.about-mac-art {
+  position: relative;
+  flex-shrink: 0;
+  width: 196px;
+  max-width: 100%;
+  aspect-ratio: 240 / 146;
+}
+
+.about-mac-art svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.about-mac-art-screen {
+  position: absolute;
+  border-radius: 4px 4px 1px 1px;
+  background-color: #000;
+}
+
+.about-mac-name {
+  margin: 12px 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: 0.01em;
+}
+
+.about-mac-model {
+  margin: 1px 0 0;
+  color: var(--text-subtle);
+}
+
+.about-mac-specs {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 5px 8px;
+  width: 100%;
+  margin: 16px 0 0;
+  text-align: left;
+}
+
+.about-mac-specs dt {
+  text-align: right;
+}
+
+.about-mac-specs dd {
+  margin: 0;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.about-mac-specs dd.is-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.about-mac-button {
+  flex-shrink: 0;
+  height: 22px;
+  margin: 18px 0 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--about-mac-button-fill);
+  box-shadow: var(--about-mac-button-shadow);
+  color: var(--text);
+  font-size: var(--text-base);
+  line-height: 22px;
+  cursor: default;
+}
+
+.about-mac-button:active {
+  background: var(--about-mac-button-fill-pressed);
+}
+
+.about-mac-button:focus-visible {
+  box-shadow:
+    var(--about-mac-button-shadow),
+    0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+.about-mac-legal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 18px 0 0;
+  color: var(--text-subtle);
+  font-size: var(--text-xs);
+  line-height: 13px;
+}
+
+.about-mac-legal a {
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.about-mac-legal a:hover {
+  text-decoration: underline;
+}
+
+.about-mac-legal a:focus-visible {
+  outline: 0;
+  border-radius: 3px;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+@media (max-width: 768px) {
+  .about-mac {
+    padding-bottom: calc(var(--dock-reserve) + 8px);
+  }
+}

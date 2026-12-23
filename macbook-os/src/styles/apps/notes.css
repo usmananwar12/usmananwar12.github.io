@@ -1,0 +1,761 @@
+/* ==========================================================================
+   Notes (apps/NotesApp.tsx, apps/notes/*)
+   ========================================================================== */
+.nt-app {
+  /* Local tokens: Notes has its own yellow, which no system token covers. */
+  --nt-accent: #ffd60a; /* folder glyphs, caret, links */
+  --nt-check: #f5c211; /* a ticked checklist circle */
+  --nt-selection: #94741a; /* the selected note while the list has focus */
+  --nt-selection-meta: rgba(255, 255, 255, 0.78);
+  --nt-text-selection: rgba(255, 214, 10, 0.32);
+  --nt-divider: rgba(0, 0, 0, 0.52); /* column edges: dark on dark, as in macOS */
+  --nt-scroll-thumb: rgba(255, 255, 255, 0.22);
+  --nt-sidebar-w: 200px;
+  --nt-list-w: 252px;
+
+  container: ntapp / inline-size;
+  height: 100%;
+  min-height: 0;
+  color: var(--text);
+  font-size: var(--text-base);
+  line-height: 1.25;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+:root[data-theme='light'] .nt-app {
+  --nt-accent: #dea500;
+  --nt-check: #f2b90c;
+  --nt-selection: #fde08a;
+  --nt-selection-meta: rgba(0, 0, 0, 0.6);
+  --nt-text-selection: rgba(255, 204, 0, 0.4);
+  --nt-divider: var(--hairline);
+  --nt-scroll-thumb: rgba(0, 0, 0, 0.24);
+}
+
+:where(.nt-app) button {
+  appearance: none;
+  margin: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: default;
+  outline: none;
+}
+
+.nt-app button:focus-visible {
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+.nt-layout {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ── Folders sidebar: lies under the content pane, which slides over it ──── */
+.nt-sidebar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--nt-sidebar-w);
+  display: flex;
+  flex-direction: column;
+}
+
+.nt-app[data-sidebar='hidden'] .nt-sidebar {
+  visibility: hidden;
+  transition: visibility 0s var(--spring-smooth-duration);
+}
+
+.nt-side-top {
+  flex: 0 0 var(--toolbar-h, 52px);
+  display: flex;
+  align-items: center;
+  padding-left: var(--tl-reserve, 84px);
+}
+
+.nt-folders {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 10px 12px;
+  scrollbar-color: var(--nt-scroll-thumb) transparent;
+}
+
+.nt-folder-head {
+  padding: 4px 8px 5px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-subtle);
+}
+
+.nt-folder {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  text-align: left;
+}
+
+.nt-folder svg {
+  flex: none;
+  color: var(--nt-accent);
+}
+
+.nt-folder-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nt-folder-count {
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.nt-folder.is-selected {
+  background: var(--fill-selected);
+}
+
+/* ── Content pane ────────────────────────────────────────────────────────── */
+.nt-main {
+  position: absolute;
+  inset: 0 0 0 var(--nt-sidebar-w);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--material-content);
+  box-shadow: -1px 0 0 var(--nt-divider);
+}
+
+.nt-app[data-sidebar='hidden'] .nt-main,
+.nt-app[data-sidebar='opening'] .nt-main {
+  left: 0;
+}
+
+/* ── Toolbar ─────────────────────────────────────────────────────────────── */
+.nt-toolbar {
+  flex: 0 0 var(--toolbar-h, 52px);
+  display: flex;
+  min-width: 0;
+}
+
+.nt-tb-list,
+.nt-tb-editor {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nt-tb-list {
+  flex: 0 0 var(--nt-list-w);
+  padding: 0 8px 0 10px;
+  box-shadow: inset -1px 0 0 var(--nt-divider);
+}
+
+.nt-tb-editor {
+  flex: 1;
+  padding: 0 10px 0 8px;
+}
+
+.nt-app[data-view='gallery'] .nt-tb-list {
+  box-shadow: none;
+}
+
+.nt-tb-list .nt-sidebar-toggle {
+  display: none;
+}
+
+.nt-app:not([data-sidebar='shown']) .nt-tb-list {
+  padding-left: var(--tl-reserve, 84px);
+}
+
+.nt-app:not([data-sidebar='shown']) .nt-tb-list .nt-sidebar-toggle {
+  display: grid;
+  margin-right: 4px;
+}
+
+.nt-tb-space {
+  flex: 1;
+  min-width: 4px;
+}
+
+.nt-tb-aa {
+  font-size: var(--text-md);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.nt-tb-format {
+  display: flex;
+  gap: 2px;
+}
+
+.nt-tb-seg {
+  display: flex;
+  gap: 1px;
+}
+
+.nt-tb-seg .nt-tb-btn.is-on {
+  background: var(--fill-pressed);
+  color: var(--text);
+}
+
+.nt-narrow-back {
+  display: none;
+}
+
+/* Toolbar buttons and the search field are the shared ones: see apps/finder/kit.css. */
+.nt-tb-btn {
+  width: 32px;
+  min-width: 0;
+  padding: 0;
+}
+
+.nt-search {
+  flex: 0 1 172px;
+  margin-left: 6px;
+}
+
+/* ── Notes list ──────────────────────────────────────────────────────────── */
+.nt-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.nt-list {
+  position: relative;
+  flex: 0 0 var(--nt-list-w);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 10px 12px;
+  box-shadow: inset -1px 0 0 var(--nt-divider);
+  outline: none;
+  scrollbar-color: var(--nt-scroll-thumb) transparent;
+}
+
+.nt-list-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 12px 5px;
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.nt-list-head:first-child {
+  padding-top: 2px;
+}
+
+.nt-list-head svg {
+  color: var(--text-muted);
+}
+
+.nt-row {
+  position: relative;
+  padding: 8px 12px 9px;
+  border-radius: 7px;
+}
+
+/* The hairline between two rows, hidden beside the selection and under a heading. */
+.nt-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  background: var(--hairline);
+  transform: translateY(-0.5px);
+}
+
+.nt-list-head + .nt-row::before,
+.nt-row:first-child::before,
+.nt-row.is-selected::before,
+.nt-row.is-selected + .nt-row::before {
+  opacity: 0;
+}
+
+.nt-row-title {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nt-row-meta {
+  display: flex;
+  gap: 7px;
+  margin-top: 2px;
+  font-size: 12px;
+}
+
+.nt-row-date {
+  flex: none;
+}
+
+.nt-row-preview {
+  min-width: 0;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nt-row-folder {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.nt-row.is-selected {
+  background: var(--fill-selected);
+}
+
+.mac-window.is-active .nt-list:focus .nt-row.is-selected {
+  background: var(--nt-selection);
+}
+
+.mac-window.is-active .nt-list:focus .nt-row.is-selected .nt-row-preview,
+.mac-window.is-active .nt-list:focus .nt-row.is-selected .nt-row-folder {
+  color: var(--nt-selection-meta);
+}
+
+.nt-empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--text-subtle);
+}
+
+/* ── Editor ──────────────────────────────────────────────────────────────── */
+.nt-editor {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--nt-scroll-thumb) transparent;
+}
+
+.nt-date {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 2px 16px 12px;
+  font-size: 12px;
+  color: var(--text-subtle);
+}
+
+.nt-doc {
+  min-height: calc(100% - 34px);
+  padding: 0 32px 48px;
+  outline: none;
+  font-size: var(--text-md);
+  line-height: 1.42;
+  overflow-wrap: break-word;
+  caret-color: var(--nt-accent);
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
+.nt-doc ::selection {
+  background: var(--nt-text-selection);
+}
+
+.nt-doc h1 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.nt-doc h2 {
+  margin: 18px 0 5px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.nt-doc h3 {
+  margin: 14px 0 3px;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.nt-doc p {
+  margin: 0 0 9px;
+}
+
+.nt-doc div {
+  margin: 0;
+}
+
+.nt-doc b,
+.nt-doc strong {
+  font-weight: 600;
+}
+
+.nt-doc .nt-dim {
+  color: var(--text-muted);
+}
+
+.nt-doc ul,
+.nt-doc ol {
+  margin: 3px 0 10px;
+  padding-left: 24px;
+}
+
+.nt-doc li {
+  margin: 4px 0;
+  padding-left: 2px;
+}
+
+.nt-doc li::marker {
+  color: var(--text-muted);
+}
+
+.nt-doc ul.nt-dashed {
+  list-style-type: '–  ';
+}
+
+.nt-doc code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--fill-control);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+}
+
+.nt-doc pre {
+  margin: 6px 0;
+  padding: 8px 11px;
+  border-radius: 7px;
+  background: var(--fill-hover);
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.nt-doc img {
+  display: block;
+  max-width: min(100%, 420px);
+  margin: 6px 0;
+  border-radius: 6px;
+}
+
+.nt-doc a {
+  color: var(--nt-accent);
+  text-decoration: underline;
+}
+
+/* Tables: one rounded outline, hairline cells, as Notes draws them. */
+.nt-doc table {
+  margin: 8px 0 12px;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--fill-pressed);
+  font-size: var(--text-base);
+}
+
+.nt-doc td {
+  min-width: 132px;
+  padding: 6px 10px;
+  vertical-align: top;
+}
+
+.nt-doc td + td {
+  box-shadow: inset 1px 0 0 var(--fill-pressed);
+}
+
+.nt-doc tr + tr td {
+  border-top: 1px solid var(--fill-pressed);
+}
+
+/* Checklists */
+.nt-doc ul.nt-checklist {
+  padding-left: 0;
+  list-style: none;
+}
+
+.nt-doc ul.nt-checklist > li {
+  position: relative;
+  min-height: 21px;
+  margin: 6px 0;
+  padding-left: 28px;
+}
+
+.nt-doc ul.nt-checklist > li::before {
+  content: '';
+  position: absolute;
+  top: 1.5px;
+  left: 1px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--text-subtle);
+  background: transparent center / 18px no-repeat;
+  cursor: default;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.nt-doc ul.nt-checklist > li[data-checked='true']::before {
+  background-color: var(--nt-check);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5.1 9.4l2.6 2.6 5.2-5.8' fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 0 1.5px var(--nt-check);
+}
+
+.nt-doc ul.nt-checklist > li[data-checked='true'] {
+  color: var(--text-muted);
+}
+
+/* ── Gallery ─────────────────────────────────────────────────────────────── */
+.nt-gallery {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  align-content: start;
+  gap: 22px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 26px 28px;
+  scrollbar-color: var(--nt-scroll-thumb) transparent;
+}
+
+.nt-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  border-radius: 9px;
+}
+
+.nt-app .nt-card:focus-visible {
+  box-shadow: none;
+}
+
+.nt-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 0.92;
+  border-radius: 8px;
+  background: var(--material-content-raised);
+  box-shadow: 0 0 0 0.5px var(--edge-outer), inset 0 0 0 0.5px var(--hairline);
+  outline: 2.5px solid transparent;
+  outline-offset: 2px;
+  overflow: hidden;
+  transition: outline-color var(--duration-fast) var(--ease-standard);
+}
+
+.nt-card.is-selected .nt-thumb {
+  outline-color: var(--nt-accent);
+}
+
+.nt-card:focus-visible .nt-thumb {
+  outline-color: rgba(var(--accent-rgb), 0.6);
+}
+
+.nt-thumb .nt-doc {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 250%;
+  min-height: 0;
+  padding: 26px 30px;
+  text-align: left;
+  transform: scale(0.4);
+  transform-origin: 0 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.nt-card-title {
+  max-width: 100%;
+  margin-top: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nt-card-date {
+  margin-top: 1px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.nt-gallery .nt-empty {
+  grid-column: 1 / -1;
+}
+
+/* ── A narrower window: tighter columns ──────────────────────────────────── */
+@container ntapp (max-width: 760px) {
+  .nt-app {
+    --nt-sidebar-w: 172px;
+    --nt-list-w: 216px;
+  }
+
+  .nt-doc {
+    padding: 0 22px 40px;
+  }
+
+  .nt-search {
+    flex-basis: 120px;
+  }
+}
+
+/* ── One column at a time: phones ────────────────────────────────────────── */
+@container ntapp (max-width: 600px) {
+  .nt-sidebar {
+    width: 100%;
+    visibility: visible !important;
+  }
+
+  .nt-main {
+    left: 0 !important;
+    box-shadow: none;
+  }
+
+  .nt-app[data-narrow-pane='folders'] .nt-main,
+  .nt-app:not([data-narrow-pane='folders']) .nt-sidebar {
+    display: none;
+  }
+
+  .nt-app[data-narrow-pane='folders'] .nt-sidebar,
+  .nt-app[data-narrow-pane='list'] .nt-list,
+  .nt-app[data-narrow-pane='list'] .nt-gallery {
+    animation: nt-pane-back var(--spring-smooth-duration) var(--spring-smooth) both;
+  }
+
+  .nt-app[data-narrow-pane='note'] .nt-editor {
+    animation: nt-pane-forward var(--spring-smooth-duration) var(--spring-smooth) both;
+  }
+
+  .nt-folder {
+    height: 40px;
+    font-size: var(--text-md);
+  }
+
+  .nt-list {
+    flex-basis: 100%;
+    box-shadow: none;
+  }
+
+  .nt-tb-list {
+    flex: none;
+    padding-left: var(--tl-reserve, 84px) !important;
+    box-shadow: none;
+  }
+
+  .nt-tb-list .nt-sidebar-toggle {
+    display: grid !important;
+  }
+
+  .nt-tb-list .nt-tb-space {
+    display: none;
+  }
+
+  .nt-app[data-narrow-pane='list'] .nt-editor,
+  .nt-app[data-narrow-pane='list'] .nt-tb-format,
+  .nt-app[data-narrow-pane='list'] .nt-tb-extra,
+  .nt-app[data-narrow-pane='list'] .nt-tb-editor > .nt-tb-space,
+  .nt-app[data-narrow-pane='list'] .nt-tb-btn[aria-label='Share'] {
+    display: none;
+  }
+
+  .nt-app[data-narrow-pane='list'] .nt-search {
+    flex: 1;
+    order: -1;
+    margin: 0 4px 0 0;
+  }
+
+  .nt-app[data-narrow-pane='note'][data-view='list'] .nt-list,
+  .nt-app[data-narrow-pane='note'] .nt-tb-list,
+  .nt-app[data-narrow-pane='note'] .nt-search,
+  .nt-app[data-narrow-pane='note'] .nt-tb-extra {
+    display: none;
+  }
+
+  .nt-app[data-narrow-pane='note'] .nt-tb-editor {
+    padding-left: calc(var(--tl-reserve, 84px) - 6px);
+  }
+
+  .nt-app[data-narrow-pane='note'] .nt-narrow-back {
+    display: flex;
+    align-items: center;
+    max-width: 120px;
+    height: 28px;
+    padding-right: 6px;
+    border-radius: var(--radius-control);
+    color: var(--nt-accent);
+    font-size: var(--text-md);
+  }
+
+  .nt-narrow-back span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nt-app[data-narrow-pane='note'] .nt-tb-compose {
+    order: 5;
+  }
+
+  .nt-row {
+    padding: 10px 12px 11px;
+  }
+
+  .nt-doc {
+    padding: 0 20px 48px;
+  }
+
+  .nt-doc td {
+    min-width: 96px;
+  }
+
+  .nt-gallery {
+    padding: 8px 16px 24px;
+  }
+}
+
+@keyframes nt-pane-forward {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+@keyframes nt-pane-back {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+}

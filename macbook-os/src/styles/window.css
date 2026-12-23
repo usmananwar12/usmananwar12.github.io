@@ -1,0 +1,456 @@
+/* ==========================================================================
+   Windows (components/WindowFrame.tsx, components/window/*)
+
+   Geometry (transform, width, height) is written by WindowController, never
+   here. Windows are positioned from the top-left corner, so the transform
+   origin is 0 0 for every animation.
+   ========================================================================== */
+.mac-window {
+  /* Unified chrome: apps keep this much of their toolbar's leading edge clear for the traffic lights. */
+  --tl-reserve: 84px;
+  --win-titlebar-h: 28px;
+
+  /* Local tokens: nothing in tokens.css covers these. */
+  --win-separator: rgba(0, 0, 0, 0.46); /* the line under a title bar: dark on dark, as in macOS */
+  --tl-ring: rgba(0, 0, 0, 0.2); /* the darker rim inside each traffic light */
+  --tl-glyph-close: rgba(77, 0, 0, 0.78);
+  --tl-glyph-minimize: rgba(112, 62, 0, 0.82);
+  --tl-glyph-zoom: rgba(0, 76, 0, 0.82);
+
+  position: fixed;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-window);
+  background: var(--material-window);
+  -webkit-backdrop-filter: var(--blur-window);
+  backdrop-filter: var(--blur-window);
+  box-shadow: var(--shadow-inactive);
+  color: var(--text);
+  font-size: var(--text-base);
+  transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+:root[data-theme='light'] .mac-window {
+  --win-separator: var(--hairline);
+  --tl-ring: rgba(0, 0, 0, 0.14);
+}
+
+:root[data-theme='light'] .win-tile-preview {
+  --win-tile-tint: rgba(255, 255, 255, 0.3);
+}
+
+.mac-window.is-active {
+  box-shadow: var(--shadow-active);
+}
+
+/* The light inner edge that runs all round a window, drawn over its content. */
+.mac-window::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 0.5px var(--edge-inner);
+  pointer-events: none;
+}
+
+/* Minimized: still mounted so the app keeps running, but not painted and not reachable.
+   Apps switch `visibility` on their own panes (Safari's active tab, Notes' sidebar), which
+   would otherwise stay painted in mid-air after the window is gone, so this has to win. */
+.mac-window[data-minimized],
+.mac-window[data-minimized] * {
+  visibility: hidden !important;
+}
+
+/* Nothing inside a window reacts while the window itself is flying. */
+.mac-window[data-motion='genie'],
+.mac-window[data-motion='close'] {
+  pointer-events: none;
+}
+
+/* Mission Control shows windows; it does not let anything in them be used. */
+.mac-window[data-mc] {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Chrome drops backdrop-filter on a clip-path element, so for the length of the genie the glass
+   sits on an opaque base instead of turning see-through. */
+.mac-window[data-motion='genie'] {
+  background: linear-gradient(var(--material-window), var(--material-window)), var(--material-content);
+  transition: none;
+}
+
+/* ── Classic title bar ───────────────────────────────────────────────────── */
+.win-titlebar {
+  position: relative;
+  flex: 0 0 var(--win-titlebar-h);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-width: 0;
+  padding: 0 8px;
+  border-radius: var(--radius-window) var(--radius-window) 0 0;
+  background: var(--material-titlebar);
+  box-shadow: inset 0 -1px 0 var(--win-separator);
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+  touch-action: none;
+}
+
+.win-title {
+  grid-column: 2;
+  min-width: 0;
+  padding: 0 8px;
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: var(--win-titlebar-h);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.mac-window.is-inactive .win-title {
+  color: var(--text-subtle);
+}
+
+/* Unified chrome: whatever strip an app marks as the drag area behaves like a title bar. */
+.mac-window [data-window-drag] {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+  touch-action: none;
+}
+
+/* ── Traffic lights ──────────────────────────────────────────────────────── */
+.win-traffic-lights {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  /* The hover zone is a little larger than the three lights, as on a Mac. */
+  padding: 4px;
+  margin: -4px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.tl-btn {
+  appearance: none;
+  flex: none;
+  display: block;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tl-color);
+  box-shadow: inset 0 0 0 0.5px var(--tl-ring);
+  cursor: default;
+  outline: none;
+}
+
+.tl-close {
+  --tl-color: var(--tl-close);
+  --tl-glyph: var(--tl-glyph-close);
+}
+
+.tl-min {
+  --tl-color: var(--tl-minimize);
+  --tl-glyph: var(--tl-glyph-minimize);
+}
+
+.tl-zoom {
+  --tl-color: var(--tl-zoom);
+  --tl-glyph: var(--tl-glyph-zoom);
+}
+
+.tl-btn svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  opacity: 0;
+  fill: none;
+  stroke: var(--tl-glyph);
+  stroke-width: 1.15;
+  stroke-linecap: round;
+}
+
+.tl-btn .tl-solid {
+  fill: var(--tl-glyph);
+  stroke-width: 0.5;
+  stroke-linejoin: round;
+}
+
+/* In a window that is not frontmost the lights are grey until the pointer reaches them. */
+.mac-window.is-inactive .tl-btn {
+  background: var(--tl-inactive);
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .win-traffic-lights:hover .tl-btn svg {
+    opacity: 1;
+  }
+
+  .mac-window.is-inactive .win-traffic-lights:hover .tl-btn {
+    background: var(--tl-color);
+    box-shadow: inset 0 0 0 0.5px var(--tl-ring);
+  }
+}
+
+/* The tiling popover belongs to the lights: they stay lit while the pointer is down in it. */
+.win-traffic-lights[data-popover] .tl-btn svg {
+  opacity: 1;
+}
+
+.mac-window.is-inactive .win-traffic-lights[data-popover] .tl-btn {
+  background: var(--tl-color);
+  box-shadow: inset 0 0 0 0.5px var(--tl-ring);
+}
+
+/* No pointer to hover with: the glyphs are always there, so each light says what it does. */
+@media (hover: none) {
+  .tl-btn svg {
+    opacity: 1;
+  }
+}
+
+.tl-btn:active {
+  filter: brightness(0.76);
+}
+
+.tl-btn:focus-visible {
+  box-shadow:
+    inset 0 0 0 0.5px var(--tl-ring),
+    0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+.tl-btn:focus-visible svg {
+  opacity: 1;
+}
+
+/* Unified chrome: the app draws its own toolbar and the lights float over its top-left corner. */
+.mac-window.chrome-unified > .win-traffic-lights {
+  position: absolute;
+  z-index: 5;
+  left: 20px;
+  top: calc((var(--toolbar-h) - 12px) / 2);
+}
+
+/* ── Content ─────────────────────────────────────────────────────────────── */
+.win-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0 0 var(--radius-window) var(--radius-window);
+  /* Whatever z-index an app uses inside stays under the traffic lights and resize handles. */
+  isolation: isolate;
+}
+
+.mac-window.chrome-unified > .win-body {
+  height: 100%;
+  border-radius: var(--radius-window);
+}
+
+/* ── Resize handles: a few px either side of each edge, like AppKit ──────── */
+.win-resize {
+  position: absolute;
+  z-index: 40;
+  touch-action: none;
+}
+
+.win-resize[data-dir='n'] { top: -4px; left: 10px; right: 10px; height: 7px; cursor: ns-resize; }
+.win-resize[data-dir='s'] { bottom: -4px; left: 10px; right: 10px; height: 8px; cursor: ns-resize; }
+.win-resize[data-dir='e'] { right: -4px; top: 10px; bottom: 10px; width: 8px; cursor: ew-resize; }
+.win-resize[data-dir='w'] { left: -4px; top: 10px; bottom: 10px; width: 8px; cursor: ew-resize; }
+.win-resize[data-dir='nw'] { top: -4px; left: -4px; width: 10px; height: 10px; cursor: nwse-resize; }
+.win-resize[data-dir='ne'] { top: -4px; right: -4px; width: 10px; height: 10px; cursor: nesw-resize; }
+.win-resize[data-dir='sw'] { bottom: -4px; left: -4px; width: 14px; height: 14px; cursor: nesw-resize; }
+.win-resize[data-dir='se'] { bottom: -4px; right: -4px; width: 14px; height: 14px; cursor: nwse-resize; }
+
+/* A fingertip needs more to hold on to. The extra reach is outside the window, not over its content. */
+@media (pointer: coarse) {
+  .win-resize[data-dir='n'] { top: -12px; height: 15px; }
+  .win-resize[data-dir='s'] { bottom: -12px; height: 16px; }
+  .win-resize[data-dir='e'] { right: -12px; width: 16px; }
+  .win-resize[data-dir='w'] { left: -12px; width: 16px; }
+  /* The top corners stop short of the traffic lights. */
+  .win-resize[data-dir='nw'] { top: -12px; left: -12px; width: 18px; height: 18px; }
+  .win-resize[data-dir='ne'] { top: -12px; right: -12px; width: 18px; height: 18px; }
+  .win-resize[data-dir='sw'] { bottom: -12px; left: -12px; width: 28px; height: 28px; }
+  .win-resize[data-dir='se'] { bottom: -12px; right: -12px; width: 28px; height: 28px; }
+}
+
+/* While a window is dragged or resized nothing on the page may start a text selection. */
+body.is-window-interacting {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ── Edge-tiling preview ─────────────────────────────────────────────────── */
+.win-tile-preview {
+  position: fixed;
+  top: 0;
+  left: 0;
+  --win-tile-tint: rgba(255, 255, 255, 0.1); /* local: clearer glass than any material token */
+  border-radius: calc(var(--radius-window) + 2px);
+  background: var(--win-tile-tint);
+  -webkit-backdrop-filter: var(--blur-menu);
+  backdrop-filter: var(--blur-menu);
+  box-shadow:
+    inset 0 0 0 1px var(--edge-inner),
+    0 0 0 0.5px var(--edge-outer);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--duration-fast) var(--ease-in),
+    visibility 0s var(--duration-fast);
+}
+
+.win-tile-preview[data-visible] {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    visibility 0s;
+}
+
+/* ── Tiling popover (hover the green light) ──────────────────────────────── */
+.win-tile-popover {
+  position: fixed;
+  z-index: var(--z-menu);
+  padding: 9px 10px 10px;
+  border-radius: calc(var(--radius-menu) + 2px);
+  background: var(--material-menu);
+  -webkit-backdrop-filter: var(--blur-menu);
+  backdrop-filter: var(--blur-menu);
+  box-shadow:
+    var(--shadow-menu),
+    inset 0 0 0 0.5px var(--edge-inner);
+  color: var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+  transform-origin: var(--wtp-origin-x, 30px) 0;
+  animation: win-tile-popover-in var(--spring-snappy-duration) var(--spring-snappy) both;
+}
+
+.win-tile-popover.is-closing {
+  pointer-events: none;
+  animation: win-tile-popover-out var(--duration-fast) var(--ease-in) both;
+}
+
+@keyframes win-tile-popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes win-tile-popover-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.wtp-label {
+  margin: 0 2px 5px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 14px;
+  color: var(--text-muted);
+}
+
+.wtp-row + .wtp-label {
+  margin-top: 9px;
+}
+
+.wtp-row {
+  display: flex;
+  gap: 4px;
+}
+
+.wtp-row + .wtp-row {
+  margin-top: 4px;
+}
+
+.wtp-btn {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: default;
+  outline: none;
+}
+
+.wtp-btn:hover {
+  background: var(--fill-hover);
+  color: var(--text);
+}
+
+.wtp-btn:active {
+  background: var(--fill-pressed);
+}
+
+.wtp-btn:focus-visible {
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+.wtp-screen {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  opacity: 0.7;
+}
+
+.wtp-fill {
+  fill: currentColor;
+  opacity: 0.8;
+}
+
+.wtp-btn:hover .wtp-fill {
+  fill: var(--accent);
+  opacity: 1;
+}
+
+/* ── Phones: a window is a full-screen sheet between the menu bar and the Dock ── */
+@media (max-width: 768px) {
+  .win-resize,
+  .win-tile-preview {
+    display: none;
+  }
+
+  .tl-btn svg {
+    opacity: 1;
+  }
+
+  /* A sheet cannot zoom, so the green light is disabled, as macOS greys it out. */
+  .mac-window .tl-zoom {
+    background: var(--tl-inactive);
+    box-shadow: none;
+  }
+
+  .tl-zoom svg {
+    opacity: 0;
+  }
+}

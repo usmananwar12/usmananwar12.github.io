@@ -1,318 +1,292 @@
-import React, { useState } from 'react';
-import { Disc3, ExternalLink, Home, Library, ListMusic, Play } from 'lucide-react';
-import {
-  favoriteArtists,
-  favoritePlaylists,
-  favoriteTracks,
-  spotifyProfileUrl,
-} from '../data/music';
+import '../styles/apps/spotify.css';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Pin, Search, X } from 'lucide-react';
+import { Menu, MenuEntry } from '../components/ui/Menu';
+import { spotifyProfileUrl } from '../data/music';
 import { profile } from '../data/portfolio';
+import { nowPlaying, nowPlayingControls } from '../os/nowPlaying';
+import { os, useActiveAppId } from '../os/store';
+import { ArtistAvatar, CollectionCover } from './spotify/Cover';
+import { NowPlaying } from './spotify/NowPlaying';
+import { PlayerBar } from './spotify/PlayerBar';
+import { useArtwork } from './spotify/artwork';
+import { ARTISTS, COLLECTIONS, collectionById } from './spotify/catalog';
+import { Equaliser, HomeGlyph, LibraryGlyph } from './spotify/icons';
+import { player } from './spotify/player';
+import { ArtistView, CollectionView, HomeView, Route, SearchView } from './spotify/views';
 
-type SpotifyView = 'on-repeat' | 'playlist-1' | 'playlist-2';
+type LibraryFilter = 'all' | 'playlists' | 'artists';
 
-const SpotifyGlyph: React.FC<{ size?: number }> = ({ size = 22 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <circle cx="12" cy="12" r="12" fill="#1DB954" />
-    <path
-      d="M17.3 10.6C14.1 8.7 8.8 8.5 5.8 9.4C5.3 9.6 4.8 9.3 4.6 8.8C4.5 8.3 4.8 7.8 5.3 7.6C8.8 6.5 14.6 6.8 18.3 9C18.7 9.3 18.9 9.8 18.6 10.3C18.3 10.7 17.8 10.9 17.3 10.6ZM17.1 13.4C16.9 13.8 16.4 13.9 16 13.7C13.3 12 9.2 11.6 6.1 12.5C5.7 12.6 5.2 12.4 5.1 12C5 11.6 5.2 11.1 5.6 11C9.2 9.9 13.8 10.4 16.9 12.3C17.2 12.5 17.4 13 17.1 13.4ZM15.9 16.1C15.7 16.4 15.3 16.5 15 16.3C12.6 14.9 9.6 14.5 6.1 15.3C5.8 15.4 5.4 15.2 5.4 14.8C5.3 14.5 5.5 14.1 5.9 14.1C9.8 13.2 13.1 13.6 15.8 15.2C16.1 15.4 16.1 15.8 15.9 16.1Z"
-      fill="#000000"
-    />
-  </svg>
-);
+const sameRoute = (a: Route, b: Route) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Keep Control Center and the window title in step with the player, and hand over the transport. */
+function useSystemNowPlaying() {
+  const track = player.use((s) => s.queue[s.index] ?? null);
+  const isPlaying = player.use((s) => s.isPlaying);
+  const artwork = useArtwork('track', track?.id);
+
+  useEffect(() => {
+    nowPlaying.set({
+      track: track ? { title: track.title, artist: track.artist, artwork, tint: 'linear-gradient(135deg, #1ed760, #0b3d1f)' } : null,
+      isPlaying,
+    });
+    os.setWindowTitle('spotify', track && isPlaying ? `${track.title} · ${track.artist}` : 'Spotify');
+  }, [track, isPlaying, artwork]);
+
+  useEffect(() => {
+    nowPlayingControls.toggle = player.toggle;
+    nowPlayingControls.next = player.next;
+    nowPlayingControls.previous = player.previous;
+    return () => {
+      // Quitting Spotify stops the music and takes it out of Control Center.
+      nowPlayingControls.toggle = nowPlayingControls.next = nowPlayingControls.previous = undefined;
+      player.reset();
+      nowPlaying.set({ track: null, isPlaying: false });
+      os.setWindowTitle('spotify', 'Spotify');
+    };
+  }, []);
+}
 
 export const SpotifyApp: React.FC = () => {
-  const [view, setView] = useState<SpotifyView>('on-repeat');
-  const [activeTrackId, setActiveTrackId] = useState<string>(favoriteTracks[0].id);
+  const isFrontmost = useActiveAppId() === 'spotify';
+  const [history, setHistory] = useState<{ stack: Route[]; index: number }>({ stack: [{ view: 'home' }], index: 0 });
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<LibraryFilter>('all');
+  const [railCollapsed, setRailCollapsed] = useState(false);
+  const [nowOpen, setNowOpen] = useState(false);
+  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuEntry[] } | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
-  const activeTrack =
-    favoriteTracks.find((t) => t.id === activeTrackId) ?? favoriteTracks[0];
-  const activePlaylist = favoritePlaylists.find((p) => p.id === view);
+  const route = history.stack[history.index];
+  const contextId = player.use((s) => s.contextId);
+  const isPlaying = player.use((s) => s.isPlaying);
+  const needsGesture = player.use((s) => s.needsGesture);
+
+  useSystemNowPlaying();
+
+  const go = useCallback((next: Route) => {
+    setHistory((h) => {
+      if (sameRoute(h.stack[h.index], next)) return h;
+      const stack = [...h.stack.slice(0, h.index + 1), next];
+      return { stack, index: stack.length - 1 };
+    });
+  }, []);
+
+  const step = (dir: 1 | -1) =>
+    setHistory((h) => (h.stack[h.index + dir] ? { ...h, index: h.index + dir } : h));
+
+  // The browser wants a click inside Spotify's player: bring it into view.
+  useEffect(() => {
+    if (needsGesture) setNowOpen(true);
+  }, [needsGesture]);
+
+  // Space plays and pauses, as in the real client.
+  useEffect(() => {
+    if (!isFrontmost) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== ' ' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const state = os.get();
+      if (state.overlay || state.panel || state.power !== 'desktop') return;
+      // A text field types the space and a real button is pressed by it; anywhere else it is the transport.
+      if ((e.target as HTMLElement).closest?.('input, textarea, select, button, [contenteditable="true"]')) return;
+      e.preventDefault();
+      player.toggle();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isFrontmost]);
+
+  const onSearch = (value: string) => {
+    setQuery(value);
+    if (route.view !== 'search') go({ view: 'search' });
+  };
+
+  const openContext = () => {
+    if (contextId) go({ view: 'collection', id: contextId });
+  };
+
+  const profileMenu: MenuEntry[] = [
+    { type: 'header', label: profile.name },
+    { label: 'Profile', onSelect: () => window.open(spotifyProfileUrl, '_blank', 'noopener,noreferrer') },
+    { label: 'Follow on Spotify', onSelect: () => window.open(spotifyProfileUrl, '_blank', 'noopener,noreferrer') },
+    { type: 'separator' },
+    { label: 'Quit Spotify', shortcut: '⌘Q', onSelect: () => os.closeWindow('spotify') },
+  ];
+
+  const showPlaylists = filter !== 'artists';
+  const showArtists = filter !== 'playlists';
 
   return (
-    <div className="spotify-app">
-      {/* Authentic Spotify Left Sidebar */}
-      <aside className="sp-sidebar">
-        <div className="sp-brand">
-          <SpotifyGlyph size={24} />
-          <span>Spotify</span>
-        </div>
-
-        <div className="sp-nav-card">
+    <div className={`sp ${nowOpen ? 'has-now' : ''} ${railCollapsed ? 'is-rail-collapsed' : ''}`}>
+      {/* Global nav: the window's drag area. */}
+      <header className="sp-top" data-window-drag>
+        <div className="sp-top-nav">
+          <button type="button" className="sp-nav-btn" aria-label="Go back" disabled={history.index === 0} onClick={() => step(-1)}>
+            <ChevronLeft size={22} strokeWidth={2} />
+          </button>
           <button
             type="button"
-            className={`sp-nav-btn ${view === 'on-repeat' ? 'is-active' : ''}`}
-            onClick={() => setView('on-repeat')}
-          >
-            <Home size={16} />
-            <span>On Repeat</span>
-          </button>
-          <a
-            href={spotifyProfileUrl}
-            target="_blank"
-            rel="noopener noreferrer"
             className="sp-nav-btn"
+            aria-label="Go forward"
+            disabled={history.index >= history.stack.length - 1}
+            onClick={() => step(1)}
           >
-            <ExternalLink size={16} />
-            <span>Usman&apos;s Profile</span>
-          </a>
+            <ChevronRight size={22} strokeWidth={2} />
+          </button>
         </div>
 
-        <div className="sp-library-card">
-          <div className="sp-lib-head">
-            <Library size={15} />
-            <span>Your Library</span>
-          </div>
+        <div className="sp-top-center">
+          <button
+            type="button"
+            className={`sp-home-btn ${route.view === 'home' ? 'is-active' : ''}`}
+            aria-label="Home"
+            onClick={() => go({ view: 'home' })}
+          >
+            <HomeGlyph filled={route.view === 'home'} />
+          </button>
+          <label className="sp-search">
+            <Search size={22} strokeWidth={2} />
+            <input
+              ref={searchRef}
+              value={query}
+              onChange={(e) => onSearch(e.target.value)}
+              onFocus={() => route.view !== 'search' && query && go({ view: 'search' })}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setQuery('');
+                  e.currentTarget.blur();
+                }
+              }}
+              placeholder="What do you want to play?"
+              aria-label="What do you want to play?"
+              spellCheck={false}
+            />
+            {query ? (
+              <button
+                type="button"
+                className="sp-search-clear"
+                aria-label="Clear search field"
+                onClick={() => {
+                  setQuery('');
+                  searchRef.current?.focus();
+                }}
+              >
+                <X size={20} strokeWidth={2} />
+              </button>
+            ) : null}
+          </label>
+        </div>
 
-          <div className="sp-lib-list">
+        <div className="sp-top-user">
+          <button
+            type="button"
+            className="sp-avatar-btn"
+            aria-label={profile.name}
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              setMenu({ x: rect.right - 200, y: rect.bottom + 6, items: profileMenu });
+            }}
+          >
+            <img src={profile.avatar} alt="" draggable={false} />
+          </button>
+        </div>
+      </header>
+
+      <div className="sp-body">
+        <nav className="sp-rail" aria-label="Your Library">
+          <div className="sp-rail-head" data-window-drag>
             <button
               type="button"
-              className={`sp-lib-item ${view === 'on-repeat' ? 'is-active' : ''}`}
-              onClick={() => setView('on-repeat')}
+              className="sp-rail-title"
+              aria-label={railCollapsed ? 'Expand Your Library' : 'Collapse Your Library'}
+              aria-expanded={!railCollapsed}
+              onClick={() => setRailCollapsed((v) => !v)}
             >
-              <span className="sp-lib-thumb is-liked">
-                <Disc3 size={16} />
-              </span>
-              <span className="sp-lib-text">
-                <strong>Favorite Tracks</strong>
-                <span>{favoriteTracks.length} songs · On repeat</span>
-              </span>
+              <LibraryGlyph />
+              <span>Your Library</span>
             </button>
-
-            {favoritePlaylists.map((pl) => (
+          </div>
+          <div className="sp-chips sp-rail-chips" role="tablist" aria-label="Library filter">
+            {(['playlists', 'artists'] as const).map((id) => (
               <button
-                key={pl.id}
+                key={id}
                 type="button"
-                className={`sp-lib-item ${view === pl.id ? 'is-active' : ''}`}
-                onClick={() => setView(pl.id as SpotifyView)}
+                role="tab"
+                aria-selected={filter === id}
+                className={`sp-chip ${filter === id ? 'is-active' : ''}`}
+                onClick={() => setFilter((f) => (f === id ? 'all' : id))}
               >
-                <span className="sp-lib-thumb">
-                  <ListMusic size={16} />
-                </span>
-                <span className="sp-lib-text">
-                  <strong>{pl.name}</strong>
-                  <span>Playlist · Usman</span>
-                </span>
+                {id === 'playlists' ? 'Playlists' : 'Artists'}
               </button>
             ))}
           </div>
 
-          <a
-            href={spotifyProfileUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="sp-profile-pill"
-          >
-            <img src={profile.avatar} alt={profile.name} />
-            <div>
-              <strong>{profile.name}</strong>
-              <span>Open Spotify ↗</span>
-            </div>
-          </a>
-        </div>
-      </aside>
-
-      {/* Main Content Stage */}
-      <div className="sp-main">
-        {view === 'on-repeat' ? (
-          <div className="sp-scroll">
-            {/* Spotify Gradient Hero */}
-            <header className="sp-hero">
-              <img src={profile.avatar} alt={profile.name} className="sp-hero-cover" />
-              <div className="sp-hero-meta">
-                <span className="sp-hero-type">PUBLIC ROTATION · WHAT I CODE TO</span>
-                <h1>Usman&apos;s On Repeat</h1>
-                <p>
-                  Music changes depending on what I&apos;m building or auditing — from Tame Impala
-                  &amp; Billie Eilish to Lana Del Rey, Bayaan, and Havi.
-                </p>
-                <div className="sp-hero-actions">
-                  <a
-                    href={spotifyProfileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="sp-green-btn"
-                  >
-                    <span>Follow on Spotify</span>
-                    <ExternalLink size={13} />
-                  </a>
+          <div className="sp-rail-list">
+            {showPlaylists &&
+              COLLECTIONS.map((c, i) => {
+                const isOpen = route.view === 'collection' && route.id === c.id;
+                const isSource = contextId === c.id;
+                return (
                   <button
+                    key={c.id}
                     type="button"
-                    className="sp-outline-btn"
-                    onClick={() => setView('playlist-1')}
+                    className={`sp-lib ${isOpen ? 'is-open' : ''} ${isSource ? 'is-source' : ''}`}
+                    aria-current={isOpen ? 'page' : undefined}
+                    onClick={() => go({ view: 'collection', id: c.id })}
+                    onDoubleClick={() => player.toggleCollection(c.id)}
                   >
-                    Open Playlists →
+                    <CollectionCover collection={c} />
+                    <span className="sp-lib-text">
+                      <strong>{c.name}</strong>
+                      <span>
+                        {i === 0 ? <Pin size={12} strokeWidth={2.4} className="sp-pin" /> : null}
+                        Playlist • {c.tracks.length} songs
+                      </span>
+                    </span>
+                    {isSource ? <Equaliser paused={!isPlaying} /> : null}
                   </button>
-                </div>
-              </div>
-            </header>
-
-            {/* Live Playable Spotify Track Embed (Inspired by screenshot) */}
-            <section className="sp-section">
-              <div className="sp-sec-head">
-                <h2>Now Playing Preview</h2>
-                <a
-                  href={`https://open.spotify.com/track/${activeTrack.spotifyId}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="sp-ext-link"
-                >
-                  Open track on Spotify ↗
-                </a>
-              </div>
-
-              <div className="sp-embed-shell">
-                <iframe
-                  key={activeTrack.spotifyId}
-                  title={`${activeTrack.title} by ${activeTrack.artist} on Spotify`}
-                  src={`https://open.spotify.com/embed/track/${activeTrack.spotifyId}?utm_source=generator&theme=0`}
-                  width="100%"
-                  height="152"
-                  frameBorder="0"
-                  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                  loading="lazy"
-                />
-              </div>
-            </section>
-
-            {/* Favorite Tracks List */}
-            <section className="sp-section">
-              <div className="sp-sec-head">
-                <h2>Favorite Tracks</h2>
-                <span className="sp-sec-sub">Click any track to load it in the player above</span>
-              </div>
-
-              <div className="sp-tracklist">
-                {favoriteTracks.map((track, idx) => {
-                  const isCurrent = track.id === activeTrack.id;
-                  return (
-                    <button
-                      key={track.id}
-                      type="button"
-                      className={`sp-track-row ${isCurrent ? 'is-playing' : ''}`}
-                      onClick={() => setActiveTrackId(track.id)}
-                    >
-                      <span className="sp-track-num">
-                        {isCurrent ? (
-                          <span className="sp-eq" aria-label="Selected">
-                            <i />
-                            <i />
-                            <i />
-                          </span>
-                        ) : (
-                          <>
-                            <span className="sp-num-text">{idx + 1}</span>
-                            <Play size={12} className="sp-num-play" fill="currentColor" />
-                          </>
-                        )}
-                      </span>
-                      <span className="sp-track-info">
-                        <strong>{track.title}</strong>
-                        <span>{track.artist}</span>
-                      </span>
-                      <span className="sp-track-album">{track.album}</span>
-                      <span className="sp-track-vibe">{track.vibe}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Artists I Love */}
-            <section className="sp-section">
-              <div className="sp-sec-head">
-                <h2>Artists in Rotation</h2>
-              </div>
-              <div className="sp-artists-row">
-                {favoriteArtists.map((artist) => (
-                  <div key={artist.name} className="sp-artist-pill">
-                    <span className="sp-artist-dot" />
-                    <div>
-                      <strong>{artist.name}</strong>
-                      <span>{artist.genre}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* Playlists I Love */}
-            <section className="sp-section">
-              <div className="sp-sec-head">
-                <h2>Playlists I Love</h2>
-                <span className="sp-sec-sub">Click a playlist to play inside UsmanOS or open on Spotify</span>
-              </div>
-              <div className="sp-playlist-grid">
-                {favoritePlaylists.map((pl) => (
-                  <div key={pl.id} className="sp-pl-card">
-                    <div className="sp-pl-card-top">
-                      <span className="sp-pl-icon">
-                        <SpotifyGlyph size={28} />
-                      </span>
-                      <div>
-                        <strong>{pl.name}</strong>
-                        <p>{pl.subtitle}</p>
-                      </div>
-                    </div>
-                    <div className="sp-pl-card-actions">
-                      <button
-                        type="button"
-                        className="sp-green-btn is-sm"
-                        onClick={() => setView(pl.id as SpotifyView)}
-                      >
-                        <Play size={12} fill="currentColor" />
-                        <span>Play Here</span>
-                      </button>
-                      <a
-                        href={pl.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="sp-outline-btn is-sm"
-                      >
-                        <span>Open in Spotify</span>
-                        <ExternalLink size={12} />
-                      </a>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
+                );
+              })}
+            {showArtists &&
+              ARTISTS.map((a) => {
+                const isOpen = route.view === 'artist' && route.name === a.name;
+                return (
+                  <button
+                    key={a.name}
+                    type="button"
+                    className={`sp-lib ${isOpen ? 'is-open' : ''}`}
+                    aria-current={isOpen ? 'page' : undefined}
+                    onClick={() => go({ view: 'artist', name: a.name })}
+                  >
+                    <ArtistAvatar artist={a} />
+                    <span className="sp-lib-text">
+                      <strong>{a.name}</strong>
+                      <span>Artist</span>
+                    </span>
+                  </button>
+                );
+              })}
           </div>
-        ) : (
-          activePlaylist && (
-            <div className="sp-scroll">
-              <div className="sp-pl-view-head">
-                <div>
-                  <span className="sp-hero-type">USMAN&apos;S SPOTIFY PLAYLIST</span>
-                  <h1>{activePlaylist.name}</h1>
-                  <p>{activePlaylist.subtitle}</p>
-                </div>
-                <a
-                  href={activePlaylist.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="sp-green-btn"
-                >
-                  <span>Open in Spotify</span>
-                  <ExternalLink size={13} />
-                </a>
-              </div>
+        </nav>
 
-              <div className="sp-embed-shell is-tall">
-                <iframe
-                  key={activePlaylist.embedId}
-                  title={activePlaylist.name}
-                  src={`https://open.spotify.com/embed/playlist/${activePlaylist.embedId}?utm_source=generator&theme=0`}
-                  width="100%"
-                  height="400"
-                  frameBorder="0"
-                  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                  loading="lazy"
-                />
-              </div>
-            </div>
-          )
-        )}
+        <main className="sp-main">
+          {route.view === 'home' ? (
+            <HomeView go={go} />
+          ) : route.view === 'collection' ? (
+            <CollectionView key={route.id} collection={collectionById(route.id)} />
+          ) : route.view === 'artist' ? (
+            <ArtistView key={route.name} artist={ARTISTS.find((a) => a.name === route.name) ?? ARTISTS[0]} />
+          ) : (
+            <SearchView query={query} go={go} />
+          )}
+        </main>
+
+        <NowPlaying open={nowOpen} onClose={() => setNowOpen(false)} onOpenArtist={(name) => go({ view: 'artist', name })} />
       </div>
+
+      <PlayerBar nowOpen={nowOpen} onToggleNow={() => setNowOpen((v) => !v)} onOpenContext={openContext} />
+
+      {menu ? <Menu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} minWidth={200} /> : null}
     </div>
   );
 };

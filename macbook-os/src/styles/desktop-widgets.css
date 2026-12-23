@@ -1,0 +1,613 @@
+/* ==========================================================================
+   Desktop widgets (components/desktop/widgets/*)
+   Sonoma's desktop widgets: opaque tiles on an invisible grid that drain to
+   translucent monochrome while a window is frontmost.
+   ========================================================================== */
+.dw-layer {
+  /* Local: the widget grid and tile material have no global token. */
+  --dw-unit: 158px; /* a small widget; a medium one is two units plus the gap */
+  --dw-gap: 22px;
+  --dw-radius: 22px;
+  --dw-fill: rgba(30, 30, 32, 0.86); /* the tile in full colour */
+  --dw-glass: rgba(34, 34, 38, 0.46); /* what is left of it while a window is frontmost */
+  --dw-blur: blur(34px) saturate(170%);
+  --dw-shadow: 0 0 0 0.5px var(--edge-outer), 0 14px 34px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.16);
+  --dw-fade: var(--duration-scene);
+  --dw-seg-thumb: rgba(255, 255, 255, 0.24);
+  --dw-seg-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 0.5px 0 rgba(255, 255, 255, 0.16);
+
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  bottom: calc(var(--dock-reserve) + 8px);
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: var(--dw-gap);
+  color: var(--text);
+  font-size: var(--text-base);
+  pointer-events: none;
+}
+
+/* Mission Control lays window thumbnails and their titles over this corner: step back while it is open. */
+.dw-layer {
+  transition: opacity var(--duration-base) var(--ease-standard);
+}
+
+.dw-layer.is-hidden {
+  opacity: 0;
+}
+
+:root[data-theme='light'] .dw-layer {
+  --dw-fill: rgba(255, 255, 255, 0.93);
+  --dw-glass: rgba(250, 250, 252, 0.6);
+  --dw-shadow: 0 0 0 0.5px var(--edge-outer), 0 14px 34px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.1);
+  --dw-seg-thumb: #ffffff;
+  --dw-seg-thumb-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+}
+
+.dw-pair {
+  display: flex;
+  flex: none;
+  gap: var(--dw-gap);
+}
+
+/* ── Tile ─────────────────────────────────────────────────────────────────── */
+.dw-tile {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--dw-unit);
+  height: var(--dw-unit);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--dw-radius);
+  background: var(--dw-glass);
+  -webkit-backdrop-filter: var(--dw-blur);
+  backdrop-filter: var(--dw-blur);
+  box-shadow: var(--dw-shadow);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--spring-snappy-duration) var(--spring-snappy);
+}
+
+.dw-tile--medium {
+  width: calc(var(--dw-unit) * 2 + var(--dw-gap));
+}
+
+/* The inner light edge every floating surface carries. */
+.dw-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 0.5px var(--edge-inner);
+  pointer-events: none;
+}
+
+.dw-tile-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--dw-fill);
+  transition: opacity var(--dw-fade) var(--ease-standard);
+}
+
+.dw-tile-body {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  transition:
+    filter var(--dw-fade) var(--ease-standard),
+    opacity var(--dw-fade) var(--ease-standard);
+}
+
+.dw-layer.is-faded .dw-tile-fill {
+  opacity: 0;
+}
+
+.dw-layer.is-faded .dw-tile-body {
+  filter: grayscale(1);
+  opacity: 0.8;
+}
+
+.dw-tile.is-openable:active {
+  transform: scale(0.975);
+  transition-duration: var(--duration-instant);
+  transition-timing-function: var(--ease-out);
+}
+
+.dw-tile:focus-visible {
+  outline: none;
+  box-shadow: var(--dw-shadow), 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+/* ── Profile ──────────────────────────────────────────────────────────────── */
+.dw-profile .dw-tile-body {
+  align-items: center;
+  gap: 16px;
+  padding: 0 18px;
+}
+
+.dw-profile-avatar {
+  flex: none;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 22%;
+  box-shadow: 0 0 0 0.5px var(--hairline);
+}
+
+.dw-profile-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dw-profile-name {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.01em;
+}
+
+.dw-profile-role {
+  margin-top: 1px;
+  font-size: var(--text-base);
+  line-height: 18px;
+}
+
+.dw-profile-org {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dw-profile-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.dw-profile-presence {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sys-green);
+}
+
+/* ── Multi-chain stack ────────────────────────────────────────────────────── */
+.dw-stack .dw-tile-body {
+  flex-direction: column;
+  padding: 14px 16px 16px;
+}
+
+.dw-stack-title {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.dw-stack-chain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: auto 0;
+}
+
+.dw-stack-chain.is-swapping {
+  animation: dw-swap var(--duration-base) var(--ease-out);
+}
+
+@keyframes dw-swap {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.dw-stack-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.14) 100%);
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.22);
+  color: #fff;
+}
+
+.dw-stack-initial {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.dw-stack-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dw-stack-name {
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.dw-stack-vm {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* The native segmented control: a thumb that slides between segments on a spring. */
+.dw-segmented {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--dw-seg-count), 1fr);
+  flex: none;
+  height: 24px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--fill-control);
+}
+
+.dw-segmented-thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / var(--dw-seg-count));
+  border-radius: 5px;
+  background: var(--dw-seg-thumb);
+  box-shadow: var(--dw-seg-thumb-shadow);
+  transform: translateX(calc(var(--dw-seg-index) * 100%));
+  transition: transform var(--spring-snappy-duration) var(--spring-snappy);
+}
+
+.dw-segment {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 20px;
+  cursor: default;
+}
+
+.dw-segment::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: -0.5px;
+  width: 1px;
+  background: var(--hairline);
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.dw-segment:first-of-type::before,
+.dw-segment.no-rule::before {
+  opacity: 0;
+}
+
+.dw-segment:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+/* ── Quick Tour (a Reminders list) ────────────────────────────────────────── */
+.dw-tour .dw-tile-body {
+  gap: 6px;
+  padding: 14px 9px 13px 16px;
+}
+
+.dw-tour-head {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 70px;
+}
+
+.dw-tour-badge {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.dw-tour-count {
+  margin-top: auto;
+  font-family: var(--font-rounded);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 34px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dw-tour-title {
+  color: var(--accent);
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 17px;
+}
+
+.dw-tour-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.dw-tour-item {
+  display: block;
+}
+
+.dw-tour-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 21px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font-size: 12px;
+  text-align: left;
+  cursor: default;
+}
+
+.dw-tour-row:active {
+  background: var(--fill-hover);
+}
+
+.dw-tour-row:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+.dw-tour-check {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.25px var(--text-subtle);
+  color: var(--text-on-accent);
+}
+
+/* Ticking: the accent disc springs out from the centre, then the checkmark lands on it. */
+.dw-tour-check::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: scale(0);
+  transition: transform var(--duration-fast) var(--ease-in);
+}
+
+.dw-tour-check svg {
+  position: relative;
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity var(--duration-instant) var(--ease-in),
+    transform var(--duration-instant) var(--ease-in);
+}
+
+.dw-tour-row.is-done .dw-tour-check::before {
+  transform: scale(1);
+  transition: transform var(--spring-bouncy-duration) var(--spring-bouncy);
+}
+
+.dw-tour-row.is-done .dw-tour-check svg {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity var(--duration-fast) var(--ease-out) 80ms,
+    transform var(--spring-snappy-duration) var(--spring-snappy) 80ms;
+}
+
+.dw-tour-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity var(--duration-base) var(--ease-standard);
+}
+
+.dw-tour-row.is-done .dw-tour-label {
+  opacity: 0.42;
+}
+
+/* ── Clock ────────────────────────────────────────────────────────────────── */
+/* The Clock widget is a black tile in either appearance; only the dial follows day and night. */
+.dw-layer .dw-clock {
+  --dw-fill: rgba(14, 14, 16, 0.9);
+  --dw-clock-dial: #f5f5f7;
+  --dw-clock-ink: #1d1d1f;
+  --dw-clock-minor: rgba(0, 0, 0, 0.36);
+}
+
+/* A black tile must not wear the bright inner edge that light-appearance surfaces get. */
+.dw-layer .dw-clock::after {
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16);
+}
+
+.dw-layer .dw-clock.is-night {
+  --dw-clock-dial: #2c2c2e;
+  --dw-clock-ink: #f5f5f7;
+  --dw-clock-minor: rgba(255, 255, 255, 0.4);
+}
+
+.dw-clock-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dw-clock-dial,
+.dw-clock-pin {
+  fill: var(--dw-clock-dial);
+}
+
+.dw-clock-ticks {
+  stroke: var(--dw-clock-minor);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.dw-clock-numerals {
+  fill: var(--dw-clock-ink);
+  font-family: var(--font-rounded);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.dw-clock-zone {
+  fill: var(--dw-clock-minor);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+/* Each hand is set to the time once, then swept one full turn per period by the compositor. */
+.dw-clock-hand {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  rotate: var(--dw-angle);
+  animation: dw-clock-sweep var(--dw-period) linear infinite;
+}
+
+@keyframes dw-clock-sweep {
+  to {
+    rotate: calc(var(--dw-angle) + 360deg);
+  }
+}
+
+.dw-clock-hand--hour,
+.dw-clock-hand--minute {
+  stroke: var(--dw-clock-ink);
+  stroke-linecap: round;
+}
+
+.dw-clock-stem {
+  stroke-width: 2.2;
+}
+
+.dw-clock-bar {
+  stroke-width: 5.6;
+}
+
+.dw-clock-hub {
+  fill: var(--dw-clock-ink);
+}
+
+.dw-clock-hand--second {
+  fill: var(--sys-orange);
+  stroke: var(--sys-orange);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+/* ── Calendar ─────────────────────────────────────────────────────────────── */
+.dw-calendar .dw-tile-body {
+  flex-direction: column;
+  padding: 13px 12px 10px;
+}
+
+.dw-calendar-month {
+  padding-left: 5px;
+  color: var(--sys-red);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 13px;
+  text-transform: uppercase;
+}
+
+.dw-calendar-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: 1fr;
+  align-items: center;
+  margin-top: 4px;
+  text-align: center;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.dw-calendar-weekday {
+  font-weight: 600;
+}
+
+.dw-calendar-grid .is-weekend {
+  color: var(--text-subtle);
+}
+
+.dw-calendar-day {
+  position: relative;
+  z-index: 0;
+}
+
+.dw-calendar-day.is-today {
+  color: #fff;
+  font-weight: 700;
+}
+
+.dw-calendar-day.is-today::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 17px;
+  height: 17px;
+  margin: -8.5px 0 0 -8.5px;
+  border-radius: 50%;
+  background: var(--sys-red);
+}
+
+/* ── Fit ──────────────────────────────────────────────────────────────────── */
+/* Four rows need 836px of screen. On a shorter one the clock and calendar step aside for the content. */
+@media (max-height: 835px) {
+  .dw-pair {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .dw-layer {
+    display: none;
+  }
+}

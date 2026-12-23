@@ -1,0 +1,472 @@
+/* ==========================================================================
+   Lock screen (macOS Sequoia): the wallpaper, the date over a very large
+   clock, and the user with a glass password field at the bottom.
+   ========================================================================== */
+
+:root {
+  /* Local tokens. The lock screen is always light ink on the wallpaper, in both
+     themes, so it cannot use the theme's --text colours. */
+  --lock-ink: #fff;
+  --lock-ink-secondary: rgba(255, 255, 255, 0.74);
+  --lock-ink-tertiary: rgba(255, 255, 255, 0.56);
+  --lock-glass: rgba(255, 255, 255, 0.17);
+  --lock-glass-hover: rgba(255, 255, 255, 0.22);
+  --lock-glass-edge: rgba(255, 255, 255, 0.24);
+  --lock-glass-blur: blur(30px) saturate(170%);
+  --lock-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 2px 14px rgba(0, 0, 0, 0.2);
+  --lock-field-w: 172px;
+  --lock-field-h: 30px;
+}
+
+.lock-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-power);
+  overflow: hidden;
+  color: var(--lock-ink);
+  font-size: var(--text-base);
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The wallpaper is already on screen behind the lock: it must not replay its arrival. */
+.lock-screen .os-wallpaper {
+  position: absolute;
+}
+
+.lock-screen .wp-img,
+.lock-screen .wp-canvas {
+  animation: none;
+}
+
+/* A gentle dim where the clock and the user sit, for legibility on a bright wallpaper. */
+.lock-dim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.26) 0%, rgba(0, 0, 0, 0) 38%),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.4) 0%, rgba(0, 0, 0, 0) 46%), rgba(0, 0, 0, 0.1);
+  pointer-events: none;
+}
+
+/* ── Status glyphs, where the menu bar extras will be ─────────────────────── */
+.lock-status {
+  position: absolute;
+  top: 0;
+  right: 14px;
+  height: var(--menubar-h);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
+}
+
+.lock-status svg {
+  display: block;
+}
+
+/* ── Date and clock ───────────────────────────────────────────────────────── */
+.lock-clock {
+  position: absolute;
+  top: clamp(44px, 8.4vh, 84px);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.lock-date {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: var(--lock-text-shadow);
+}
+
+.lock-time {
+  display: block;
+  margin-top: -2px;
+  font-family: var(--font-rounded);
+  font-size: clamp(88px, 7.6vw, 118px);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  font-variant-numeric: proportional-nums;
+  /* The clock's colon sits at the middle of the digits, not on the baseline (SF: ss03; Inter: case). */
+  font-feature-settings: 'ss03', 'case';
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.12),
+    0 6px 36px rgba(0, 0, 0, 0.22);
+}
+
+/* ── User ─────────────────────────────────────────────────────────────────── */
+.lock-user {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(30px, 6.2vh, 60px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.lock-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.lock-avatar {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  cursor: default;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.3),
+    0 4px 16px rgba(0, 0, 0, 0.28);
+  transition: transform var(--spring-snappy-duration) var(--spring-snappy);
+}
+
+.lock-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  pointer-events: none;
+}
+
+.lock-avatar:active {
+  transform: scale(0.94);
+  transition-duration: var(--duration-instant);
+}
+
+.lock-avatar:focus-visible,
+.lock-hint:focus-visible,
+.lock-go:focus-visible {
+  outline: 3px solid rgba(var(--accent-rgb), 0.5);
+  outline-offset: 2px;
+}
+
+.lock-name {
+  margin-top: 9px;
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-shadow: var(--lock-text-shadow);
+}
+
+.lock-role {
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--lock-ink-secondary);
+  text-shadow: var(--lock-text-shadow);
+}
+
+/* ── Password field: a glass capsule ──────────────────────────────────────── */
+.lock-field {
+  position: relative;
+  width: var(--lock-field-w);
+  height: var(--lock-field-h);
+  margin-top: 13px;
+  border-radius: calc(var(--lock-field-h) / 2);
+  background: var(--lock-glass);
+  -webkit-backdrop-filter: var(--lock-glass-blur);
+  backdrop-filter: var(--lock-glass-blur);
+  box-shadow:
+    inset 0 0 0 0.5px var(--lock-glass-edge),
+    inset 0 0.5px 0 0.5px rgba(255, 255, 255, 0.14),
+    0 1px 2px rgba(0, 0, 0, 0.12),
+    0 6px 20px rgba(0, 0, 0, 0.14);
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.lock-field:focus-within {
+  background: var(--lock-glass-hover);
+}
+
+.lock-input {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0 12px;
+  border: 0;
+  outline: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--lock-ink);
+  caret-color: var(--lock-ink);
+  font-size: var(--text-base);
+  font-weight: 400;
+  letter-spacing: 0;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.lock-input::placeholder {
+  color: var(--lock-ink-tertiary);
+  opacity: 1;
+}
+
+.lock-input::selection {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* What was typed shows as dots, as in a real password field, without being one. */
+.lock-screen.has-input .lock-input {
+  padding-right: 32px;
+  font-size: 19px;
+  letter-spacing: 0.5px;
+  -webkit-text-security: disc;
+}
+
+.lock-go {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  width: 20px;
+  height: 20px;
+  margin-top: -10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.86);
+  cursor: default;
+  opacity: 0;
+  transform: scale(0.5);
+  pointer-events: none;
+  transition:
+    opacity var(--duration-fast) var(--ease-in),
+    transform var(--duration-fast) var(--ease-in),
+    color var(--duration-instant) var(--ease-standard);
+}
+
+.lock-go svg {
+  display: block;
+}
+
+.lock-screen.has-input .lock-go {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition:
+    opacity var(--duration-fast) var(--ease-standard),
+    transform var(--spring-snappy-duration) var(--spring-snappy),
+    color var(--duration-instant) var(--ease-standard);
+}
+
+.lock-screen.has-input .lock-go:hover {
+  color: var(--lock-ink);
+}
+
+.lock-screen.has-input .lock-go:active {
+  transform: scale(0.9);
+}
+
+.lock-caps {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  margin-top: -7px;
+  color: var(--lock-ink-secondary);
+  pointer-events: none;
+}
+
+.lock-screen.has-input .lock-caps {
+  right: 30px;
+}
+
+.lock-screen.has-input:has(.lock-caps) .lock-input {
+  padding-right: 50px;
+}
+
+.lock-hint {
+  margin-top: 6px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--lock-ink-secondary);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: 1.3;
+  text-shadow: var(--lock-text-shadow);
+  cursor: default;
+}
+
+.lock-hint-touch {
+  display: none;
+}
+
+/* ── Locking: the lock screen fades in over the desktop ───────────────────── */
+.lock-screen.is-entering {
+  animation: lock-fade-in var(--duration-base) var(--ease-out) backwards;
+}
+
+/* The clock and the user arrive with the fade, not after it: locking a Mac is close to a cut. */
+.lock-screen.is-entering .lock-clock {
+  animation: lock-settle-down var(--duration-window) var(--ease-out) backwards;
+}
+
+.lock-screen.is-entering .lock-user {
+  animation: lock-settle-up var(--duration-window) var(--ease-out) 30ms backwards;
+}
+
+@keyframes lock-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes lock-settle-down {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes lock-settle-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* ── Unlocking ────────────────────────────────────────────────────────────────
+   1. The field dissolves, the clock and the user drift up and fade, the dim lifts.
+   2. About 120ms in, the desktop arrives underneath (.is-exiting) and the whole
+      lock screen cross-fades away over the same --duration-scene the desktop
+      takes to settle. */
+.lock-screen.is-leaving {
+  pointer-events: none;
+}
+
+.lock-screen.is-leaving .lock-field {
+  opacity: 0;
+  transform: scale(0.94);
+  filter: blur(6px);
+  transition:
+    opacity var(--duration-fast) var(--ease-in),
+    transform var(--duration-fast) var(--ease-in),
+    filter var(--duration-fast) var(--ease-in);
+}
+
+.lock-screen.is-leaving .lock-hint {
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-in);
+}
+
+.lock-screen.is-leaving .lock-identity {
+  opacity: 0;
+  transform: translateY(-12px);
+  transition:
+    opacity var(--duration-base) var(--ease-standard) 30ms,
+    transform var(--duration-window) var(--ease-in) 30ms;
+}
+
+.lock-screen.is-leaving .lock-clock {
+  opacity: 0;
+  transform: translateY(-16px);
+  transition:
+    opacity var(--duration-base) var(--ease-standard),
+    transform var(--duration-window) var(--ease-in);
+}
+
+.lock-screen.is-leaving .lock-dim,
+.lock-screen.is-leaving .lock-status {
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-standard);
+}
+
+.lock-screen.is-exiting {
+  opacity: 0;
+  transition: opacity var(--duration-scene) var(--ease-standard);
+}
+
+/* ── Touch and phones ─────────────────────────────────────────────────────── */
+@media (hover: none) {
+  .lock-hint-keys {
+    display: none;
+  }
+
+  .lock-hint-touch {
+    display: inline;
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --lock-field-w: 216px;
+    --lock-field-h: 36px;
+  }
+
+  .lock-status {
+    top: env(safe-area-inset-top, 0px);
+    right: 18px;
+    height: 40px;
+  }
+
+  .lock-clock {
+    top: calc(env(safe-area-inset-top, 0px) + clamp(64px, 11vh, 110px));
+  }
+
+  .lock-user {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(34px, 7vh, 64px));
+  }
+
+  .lock-avatar {
+    width: 60px;
+    height: 60px;
+  }
+
+  .lock-name {
+    font-size: var(--text-lg);
+  }
+
+  .lock-role {
+    font-size: var(--text-base);
+  }
+
+  .lock-field {
+    margin-top: 16px;
+  }
+
+  .lock-input {
+    padding: 0 15px;
+    /* 16px keeps iOS from zooming the page when the field takes focus. */
+    font-size: 16px;
+  }
+
+  .lock-go {
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    margin-top: -12px;
+  }
+
+  .lock-go svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .lock-hint {
+    margin-top: 8px;
+    padding: 8px 14px;
+    font-size: var(--text-base);
+  }
+}

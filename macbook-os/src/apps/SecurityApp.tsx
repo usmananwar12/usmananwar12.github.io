@@ -1,168 +1,229 @@
-import React from 'react';
-import { CheckCircle2, ExternalLink, Shield, ShieldCheck, Sparkles, Terminal } from 'lucide-react';
-import { audits, focusAreas, platforms, profile } from '../data/portfolio';
+import '../styles/apps/security.css';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowUpRight, ChevronDown, Crosshair, Flag, Gauge, PanelLeft, Search, Trophy, Workflow, X } from 'lucide-react';
+import { Menu } from '../components/ui/Menu';
+import { SPRING, animate } from '../os/motion';
+import { os } from '../os/store';
+import { FindingsView } from './security/Findings';
+import { SECTION_LABEL, SectionId, TOTAL_FINDINGS, paymate } from './security/data';
+import { CHAINSEC_URL, FocusView, OverviewView, PipelineView, PlatformsView } from './security/sections';
 
-const pipelineSteps = [
-  { step: '01', title: 'Compiler Fact Extraction', desc: 'Parses Solidity/Cairo AST, storage slots, modifiers & external call graphs.' },
-  { step: '02', title: 'Surface Risk Scoring', desc: 'Prioritizes capital-holding contracts, fixed-point math & privileged roles.' },
-  { step: '03', title: 'Parallel Detection Lenses', desc: 'Runs specialized vulnerability agents concurrently across invariants & economics.' },
-  { step: '04', title: 'Gated Verification', desc: 'Filters false positives with adversarial proof-of-concept validation.' },
-  { step: '05', title: 'Code4rena Benchmarking', desc: 'Benchmarks recall & precision directly against official public audit reports.' },
+const GROUPS: { title: string; items: { id: SectionId; icon: React.ReactNode; badge?: number }[] }[] = [
+  {
+    title: paymate.target,
+    items: [
+      { id: 'overview', icon: <Gauge size={16} strokeWidth={1.75} /> },
+      { id: 'findings', icon: <Flag size={16} strokeWidth={1.75} />, badge: TOTAL_FINDINGS },
+    ],
+  },
+  { title: 'ChainSec', items: [{ id: 'pipeline', icon: <Workflow size={16} strokeWidth={1.75} /> }] },
+  {
+    title: 'Research',
+    items: [
+      { id: 'focus', icon: <Crosshair size={16} strokeWidth={1.75} /> },
+      { id: 'platforms', icon: <Trophy size={16} strokeWidth={1.75} /> },
+    ],
+  },
 ];
 
+const SECTION_IDS = GROUPS.flatMap((g) => g.items.map((i) => i.id));
+const SIDEBAR_WIDTH = 216;
+/** Below this width the sidebar lies over the content instead of beside it. */
+const COMPACT_WIDTH = 680;
+
 export const SecurityApp: React.FC = () => {
-  const paymate = audits[0];
-  const totalFindings =
-    paymate.severity.high + paymate.severity.medium + paymate.severity.low;
+  const [section, setSection] = useState<SectionId>('overview');
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 768);
+  const [query, setQuery] = useState('');
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const shownOpen = useRef(sidebarOpen);
+
+  const isCompact = () => (rootRef.current?.clientWidth ?? 1000) < COMPACT_WIDTH;
+
+  useEffect(() => {
+    os.setWindowTitle('security', `ChainSec — ${SECTION_LABEL[section]}`);
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [section]);
+
+  // The sidebar slides on its own transition; the content pane, which has just
+  // snapped to its new width, glides from where it was so the two move as one.
+  useLayoutEffect(() => {
+    if (shownOpen.current === sidebarOpen) return;
+    shownOpen.current = sidebarOpen;
+    const content = contentRef.current;
+    if (!content || isCompact()) return;
+    const from = sidebarOpen ? -SIDEBAR_WIDTH : SIDEBAR_WIDTH;
+    void animate(content, [{ transform: `translateX(${from}px)` }, { transform: 'translateX(0)' }], {
+      duration: SPRING.smooth.duration,
+      easing: SPRING.smooth.easing,
+    });
+  }, [sidebarOpen]);
+
+  // A window dragged too narrow for two columns puts the sidebar away, and brings it back
+  // when there is room again, as a split view does.
+  const tuckedAway = useRef(false);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    let wasCompact = root.clientWidth < COMPACT_WIDTH;
+    const observer = new ResizeObserver(() => {
+      const compact = root.clientWidth < COMPACT_WIDTH;
+      if (compact === wasCompact) return;
+      wasCompact = compact;
+      if (compact) {
+        setSidebarOpen((isOpen) => {
+          tuckedAway.current = isOpen;
+          return false;
+        });
+      } else if (tuckedAway.current) {
+        tuckedAway.current = false;
+        setSidebarOpen(true);
+      }
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
+
+  const open = (id: SectionId) => {
+    setSection(id);
+    if (isCompact()) setSidebarOpen(false);
+  };
+
+  const onSearch = (value: string) => {
+    setQuery(value);
+    if (value.trim() && section !== 'findings') setSection('findings');
+  };
+
+  const onSidebarKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const at = SECTION_IDS.indexOf(section);
+    const next = SECTION_IDS[Math.max(0, Math.min(SECTION_IDS.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))];
+    setSection(next);
+  };
+
+  const toggle = (
+    <button
+      type="button"
+      className="cs-tool"
+      aria-label={sidebarOpen ? 'Hide Sidebar' : 'Show Sidebar'}
+      aria-pressed={sidebarOpen}
+      onClick={() => setSidebarOpen((v) => !v)}
+    >
+      <PanelLeft size={17} strokeWidth={1.6} />
+    </button>
+  );
 
   return (
-    <div className="sec-app">
-      {/* Header Banner */}
-      <div className="sec-banner">
-        <div className="sec-banner-left">
-          <div className="sec-pill">
-            <ShieldCheck size={14} />
-            <span>Smart Contract Security Research</span>
-          </div>
-          <h2>Adversarial Protocol Reviews &amp; ChainSec</h2>
-          <p>
-            Breaking lending pools, prefunding protocols, and RWA treasuries before mainnet deployment.
-          </p>
+    <div ref={rootRef} className={`cs ${sidebarOpen ? '' : 'is-collapsed'}`}>
+      <nav className="cs-sidebar" aria-label="Sections" inert={!sidebarOpen}>
+        <div className="cs-sidebar-top" data-window-drag>
+          {toggle}
         </div>
-        <a
-          href={`${profile.links.github}/ChainSec`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mac-btn-primary"
-        >
-          <span>ChainSec on GitHub</span>
-          <ExternalLink size={13} />
-        </a>
-      </div>
-
-      {/* PayMate Audit Report Card */}
-      <section className="sec-card">
-        <div className="sec-card-head">
-          <div>
-            <span className="sec-kicker">{paymate.engagement} · {paymate.period}</span>
-            <h3>
-              {paymate.target} — {paymate.subtitle}
-            </h3>
-          </div>
-          <div className="sec-total-badge">
-            <strong>{totalFindings}</strong>
-            <span>Unique Findings</span>
-          </div>
-        </div>
-
-        <p className="sec-scope">{paymate.scope}</p>
-
-        {/* Visual Severity Meter */}
-        <div className="sec-sev-bars">
-          <div className="sec-sev-row">
-            <span className="sev-badge sev-high">High · {paymate.severity.high}</span>
-            <div className="sec-bar-track">
-              <div
-                className="sec-bar-fill is-high"
-                style={{ width: `${(paymate.severity.high / totalFindings) * 100}%` }}
-              />
-            </div>
-          </div>
-          <div className="sec-sev-row">
-            <span className="sev-badge sev-med">Medium · {paymate.severity.medium}</span>
-            <div className="sec-bar-track">
-              <div
-                className="sec-bar-fill is-med"
-                style={{ width: `${(paymate.severity.medium / totalFindings) * 100}%` }}
-              />
-            </div>
-          </div>
-          <div className="sec-sev-row">
-            <span className="sev-badge sev-low">Low · {paymate.severity.low}</span>
-            <div className="sec-bar-track">
-              <div
-                className="sec-bar-fill is-low"
-                style={{ width: `${(paymate.severity.low / totalFindings) * 100}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="sec-method-grid">
-          {paymate.method.map((m) => (
-            <div key={m} className="sec-method-item">
-              <CheckCircle2 size={14} />
-              <span>{m}</span>
-            </div>
+        <div className="cs-sidebar-scroll" role="listbox" aria-label="Sections" tabIndex={0} onKeyDown={onSidebarKeyDown}>
+          {GROUPS.map((group) => (
+            <React.Fragment key={group.title}>
+              <h6>{group.title}</h6>
+              {group.items.map((item) => (
+                <div
+                  key={item.id}
+                  role="option"
+                  aria-selected={section === item.id}
+                  className={`cs-side-row ${section === item.id ? 'is-active' : ''}`}
+                  onClick={() => open(item.id)}
+                >
+                  <span className="cs-side-icon">{item.icon}</span>
+                  <span className="cs-side-label">{SECTION_LABEL[item.id]}</span>
+                  {item.badge ? <span className="cs-side-badge">{item.badge}</span> : null}
+                </div>
+              ))}
+            </React.Fragment>
           ))}
         </div>
+      </nav>
 
-        <p className="sec-note">{paymate.note}</p>
-      </section>
+      {/* On a narrow window the open sidebar covers the content: a click outside puts it away. */}
+      <div className="cs-scrim" onClick={() => setSidebarOpen(false)} aria-hidden="true" />
 
-      {/* ChainSec Pipeline */}
-      <section className="sec-card">
-        <div className="sec-card-head">
-          <div>
-            <span className="sec-kicker">
-              <Sparkles size={12} style={{ verticalAlign: '-1px', marginRight: 5 }} />
-              Open-Source Tooling · Claude Code Plugin
-            </span>
-            <h3>ChainSec Multi-Chain Audit Pipeline</h3>
+      <div ref={contentRef} className="cs-content">
+        <header className="cs-toolbar" data-window-drag>
+          <div className="cs-toolbar-lead">{toggle}</div>
+          <div className="cs-title">
+            <strong>ChainSec</strong>
+            <button
+              type="button"
+              className="cs-title-section"
+              aria-label="Go to section"
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                setMenu({ x: rect.left - 8, y: rect.bottom + 4 });
+              }}
+            >
+              <span>{SECTION_LABEL[section]}</span>
+              <ChevronDown size={11} strokeWidth={2.4} />
+            </button>
           </div>
-          <div className="fi-tags">
-            <span className="mac-chip is-accent">Solidity</span>
-            <span className="mac-chip">Cairo (preview)</span>
-            <span className="mac-chip">Soroban (planned)</span>
+          <div className="cs-toolbar-trail">
+            <a className="cs-tool is-labelled" href={CHAINSEC_URL} target="_blank" rel="noopener noreferrer" aria-label="ChainSec on GitHub">
+              <span>GitHub</span>
+              <ArrowUpRight size={14} strokeWidth={1.9} />
+            </a>
+            <label className="cs-search">
+              <Search size={13} strokeWidth={2.2} />
+              <input
+                value={query}
+                onChange={(e) => onSearch(e.target.value)}
+                onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+                placeholder="Search"
+                aria-label="Search findings"
+                spellCheck={false}
+              />
+              {query ? (
+                <button type="button" className="cs-search-clear" aria-label="Clear search" onClick={() => setQuery('')}>
+                  <X size={10} strokeWidth={3} />
+                </button>
+              ) : null}
+            </label>
+          </div>
+        </header>
+
+        <div ref={scrollRef} className={`cs-view ${section === 'findings' ? 'is-fixed' : ''}`}>
+          <div key={section} className="cs-view-inner">
+            {section === 'overview' ? (
+              <OverviewView onOpen={open} />
+            ) : section === 'findings' ? (
+              <FindingsView query={query} />
+            ) : section === 'pipeline' ? (
+              <PipelineView />
+            ) : section === 'focus' ? (
+              <FocusView />
+            ) : (
+              <PlatformsView />
+            )}
           </div>
         </div>
-
-        <div className="sec-pipeline">
-          {pipelineSteps.map((s) => (
-            <div key={s.step} className="sec-pipe-step">
-              <span className="sec-pipe-num mono">{s.step}</span>
-              <div>
-                <strong>{s.title}</strong>
-                <p>{s.desc}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Focus Areas + Platforms */}
-      <div className="sec-bottom-grid">
-        <section className="sec-card">
-          <h3 className="sec-sub-h">
-            <Shield size={15} /> Security Focus Areas
-          </h3>
-          <div className="sec-focus-list">
-            {focusAreas.map((f) => (
-              <div key={f.title} className="sec-focus-item">
-                <strong>{f.title}</strong>
-                <span>{f.detail}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="sec-card">
-          <h3 className="sec-sub-h">
-            <Terminal size={15} /> Target Audit Platforms
-          </h3>
-          <p className="sec-scope" style={{ marginBottom: 14 }}>
-            Actively working toward competitive smart contract security reviews across leading Web3
-            audit arenas:
-          </p>
-          <div className="fi-tags">
-            {platforms.map((p) => (
-              <span key={p} className="mac-chip is-accent">
-                {p}
-              </span>
-            ))}
-          </div>
-        </section>
       </div>
+
+      {menu ? (
+        <Menu
+          x={menu.x}
+          y={menu.y}
+          label="Sections"
+          onClose={() => setMenu(null)}
+          items={GROUPS.flatMap((group, i) => [
+            ...(i > 0 ? [{ type: 'separator' as const }] : []),
+            { type: 'header' as const, label: group.title },
+            ...group.items.map((item) => ({
+              label: SECTION_LABEL[item.id],
+              checked: section === item.id,
+              onSelect: () => open(item.id),
+            })),
+          ])}
+        />
+      ) : null}
     </div>
   );
 };

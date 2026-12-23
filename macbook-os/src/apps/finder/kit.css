@@ -1,0 +1,484 @@
+/* ==========================================================================
+   AppKit controls shared by Finder, Trash, Preview, Notes, Mail and System
+   Settings: the unified toolbar, toolbar buttons, segmented control, search
+   field, push buttons and the alert. One definition each, so the same control
+   is the same everywhere. Add class "fk" to the app root to get the tokens.
+   ========================================================================== */
+.fk {
+  /* Local tokens: tokens.css has no opaque toolbar fill, bezel or glyph colour. */
+  --fk-toolbar: #323234; /* the unified title bar over an opaque content pane */
+  --fk-separator: rgba(0, 0, 0, 0.55); /* dark-on-dark line under a toolbar and beside a sidebar */
+  --fk-glyph: rgba(255, 255, 255, 0.78); /* toolbar symbols */
+  --fk-glyph-off: rgba(255, 255, 255, 0.26); /* disabled symbols */
+  --fk-bezel: rgba(255, 255, 255, 0.2); /* push button face */
+  --fk-bezel-pressed: rgba(255, 255, 255, 0.3);
+  --fk-bezel-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.2);
+  --fk-field: rgba(255, 255, 255, 0.07); /* search field well */
+  --fk-field-edge: rgba(255, 255, 255, 0.12);
+  --fk-stripe: rgba(255, 255, 255, 0.035); /* alternating list rows */
+  --fk-selection-off: rgba(255, 255, 255, 0.14); /* selection in a window that is not frontmost */
+  /* The emphasized selection behind white text: AppKit draws it a shade deeper than the accent itself. */
+  --fk-selection: color-mix(in srgb, var(--accent) 80%, #000);
+
+  height: 100%;
+  min-height: 0;
+  font-size: var(--text-base);
+  color: var(--text);
+  cursor: default;
+}
+
+:root[data-theme='light'] .fk {
+  --fk-toolbar: #f6f6f7;
+  --fk-separator: rgba(0, 0, 0, 0.13);
+  --fk-glyph: rgba(0, 0, 0, 0.62);
+  --fk-glyph-off: rgba(0, 0, 0, 0.22);
+  --fk-bezel: #ffffff;
+  --fk-bezel-pressed: #ebebed;
+  --fk-bezel-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14), 0 0.5px 1.5px rgba(0, 0, 0, 0.2);
+  --fk-field: rgba(0, 0, 0, 0.05);
+  --fk-field-edge: rgba(0, 0, 0, 0.07);
+  --fk-stripe: rgba(0, 0, 0, 0.03);
+  --fk-selection-off: rgba(0, 0, 0, 0.1);
+  --fk-selection: color-mix(in srgb, var(--accent) 90%, #000);
+}
+
+/* ── Toolbar ─────────────────────────────────────────────────────────────── */
+.fk-toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--toolbar-h, 52px);
+  padding: 0 10px 0 12px;
+  background: var(--fk-toolbar);
+  box-shadow: inset 0 -1px 0 var(--fk-separator);
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+.fk-spacer {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+}
+
+.fk-title {
+  min-width: 0;
+  padding: 0 6px;
+  font-size: var(--text-md);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.fk-tb-btn {
+  appearance: none;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 30px;
+  height: 28px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--fk-glyph);
+  font-size: var(--text-base);
+  cursor: default;
+  outline: none;
+  transition:
+    background-color var(--duration-instant) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.fk-tb-btn svg {
+  display: block;
+  flex: none;
+}
+
+@media (hover: hover) {
+  .fk-tb-btn:hover:not(:disabled) {
+    background: var(--fill-hover);
+  }
+}
+
+.fk-tb-btn:active:not(:disabled),
+.fk-tb-btn.is-open {
+  background: var(--fill-pressed);
+}
+
+.fk-tb-btn[aria-pressed='true'] {
+  background: var(--fill-selected);
+  color: var(--text);
+}
+
+.fk-tb-btn.is-tinted[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.fk-tb-btn:disabled {
+  color: var(--fk-glyph-off);
+}
+
+.fk-tb-btn:focus-visible,
+.fk-seg button:focus-visible,
+.fk-push:focus-visible {
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+/* Back / forward share one hover shape, like the paired chevrons in Finder. */
+.fk-nav {
+  display: flex;
+  flex: none;
+}
+
+.fk-nav .fk-tb-btn {
+  min-width: 28px;
+  padding: 0 4px;
+}
+
+/* A window that is not frontmost dims its toolbar. */
+.mac-window.is-inactive .fk-tb-btn,
+.mac-window.is-inactive .fk-seg button {
+  color: var(--fk-glyph-off);
+}
+
+.mac-window.is-inactive .fk-title {
+  color: var(--text-subtle);
+}
+
+/* ── Segmented control (toolbar style: no trough, the chosen segment is filled) ── */
+.fk-seg {
+  flex: none;
+  display: flex;
+  gap: 1px;
+}
+
+.fk-seg button {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--fk-glyph);
+  cursor: default;
+  outline: none;
+  transition: background-color var(--duration-instant) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .fk-seg button:hover {
+    background: var(--fill-hover);
+  }
+}
+
+.fk-seg button:active {
+  background: var(--fill-pressed);
+}
+
+.fk-seg button[aria-checked='true'] {
+  background: var(--fill-pressed);
+  color: var(--text);
+}
+
+/* ── Search field ────────────────────────────────────────────────────────── */
+.fk-search {
+  position: relative;
+  flex: 0 1 168px;
+  min-width: 96px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 7px;
+  background: var(--fk-field);
+  box-shadow: inset 0 0 0 0.5px var(--fk-field-edge);
+  color: var(--text-muted);
+  cursor: text;
+}
+
+.fk-search svg {
+  flex: none;
+}
+
+.fk-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-base);
+  outline: none;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.fk-search input::placeholder {
+  color: var(--text-subtle);
+}
+
+.fk-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* The focus ring settles inward from slightly too large, as AppKit's does. */
+.fk-search::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+  opacity: 0;
+  transform: scale(1.08, 1.3);
+  pointer-events: none;
+  transition:
+    opacity var(--duration-fast) var(--ease-in),
+    transform 0s var(--duration-fast);
+}
+
+.fk-search:focus-within::after {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--duration-instant) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+}
+
+.fk-search-meta {
+  flex: none;
+  color: var(--text-subtle);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.fk-search-clear {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text-subtle);
+  color: var(--fk-toolbar);
+  cursor: default;
+}
+
+/* ── Push buttons ────────────────────────────────────────────────────────── */
+.fk-push {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 56px;
+  height: 22px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--fk-bezel);
+  box-shadow: var(--fk-bezel-shadow);
+  color: var(--text);
+  font-size: var(--text-base);
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: default;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.fk-push:active:not(:disabled) {
+  background: var(--fk-bezel-pressed);
+}
+
+.fk-push:disabled {
+  color: var(--text-subtle);
+  opacity: 0.6;
+}
+
+.fk-push svg {
+  flex: none;
+}
+
+.fk-push.is-large {
+  height: 28px;
+  font-weight: 500;
+}
+
+.fk-push.is-default {
+  background: linear-gradient(rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0)), var(--accent);
+  box-shadow: 0 0 0 0.5px rgba(var(--accent-rgb), 0.12), 0 1px 1px rgba(0, 0, 0, 0.2);
+  color: var(--text-on-accent);
+}
+
+.fk-push.is-default:active:not(:disabled) {
+  background: linear-gradient(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.12)), var(--accent);
+}
+
+.fk-push.is-destructive {
+  color: var(--sys-red);
+}
+
+.mac-window.is-inactive .fk-push.is-default {
+  background: var(--fk-bezel);
+  box-shadow: var(--fk-bezel-shadow);
+  color: var(--text);
+}
+
+/* ── Alert (window-modal) ────────────────────────────────────────────────── */
+.fk-alert-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+}
+
+/* The dimming film is its own element: fading the layer itself would cut the alert's blur off from the window behind it. */
+.fk-alert-scrim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--material-scrim);
+  animation: fk-scrim-in var(--duration-fast) var(--ease-standard) both;
+}
+
+.fk-alert-layer.is-closing {
+  pointer-events: none;
+}
+
+.fk-alert-layer.is-closing .fk-alert-scrim {
+  animation: fk-scrim-out var(--duration-fast) var(--ease-in) both;
+}
+
+.fk-alert {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  width: 260px;
+  max-width: calc(100% - 32px);
+  padding: 20px 16px 16px;
+  border-radius: 14px;
+  background: var(--material-menu);
+  -webkit-backdrop-filter: var(--blur-menu);
+  backdrop-filter: var(--blur-menu);
+  box-shadow:
+    var(--shadow-panel),
+    inset 0 0 0 0.5px var(--edge-inner);
+  text-align: center;
+  outline: none;
+  animation: fk-alert-in var(--spring-snappy-duration) var(--spring-snappy) both;
+}
+
+.fk-alert-layer.is-closing .fk-alert {
+  animation: fk-alert-out var(--duration-fast) var(--ease-in) both;
+}
+
+.fk-alert-icon {
+  margin-bottom: 14px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+}
+
+.fk-alert h2 {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 16px;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+.fk-alert p {
+  margin: 8px 0 0;
+  font-size: var(--text-sm);
+  line-height: 14px;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+.fk-alert-buttons {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin-top: 16px;
+}
+
+.fk-alert-buttons .fk-push {
+  flex: 1;
+  min-width: 0;
+}
+
+@keyframes fk-scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fk-scrim-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fk-alert-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  45% {
+    opacity: 1;
+  }
+}
+
+@keyframes fk-alert-out {
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+/* ── Scroll areas: thin overlay bars in neutral grey ─────────────────────── */
+.fk-scroll {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-subtle) transparent;
+  overscroll-behavior: contain;
+}
+
+.fk-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.fk-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--text-subtle);
+  background-clip: content-box;
+}
+
+.fk-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}

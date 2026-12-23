@@ -1,0 +1,207 @@
+/* ==========================================================================
+   Power: the black panel, the curtain that sleep / restart / shut down draw
+   over the screen, start-up, and the machine switched off.
+   ========================================================================== */
+
+:root {
+  /* Local tokens: tokens.css has no pure black and no boot-screen greys. */
+  --power-black: #000;
+  --power-logo: #fff;
+  --power-bar-track: rgba(255, 255, 255, 0.2);
+  --power-bar-fill: rgba(255, 255, 255, 0.94);
+  --power-off-ink: rgba(255, 255, 255, 0.34);
+
+  /* Keep in step with CURTAIN_FADE in PowerLayer.tsx. */
+  --power-curtain-fall: 400ms;
+  --power-curtain-lift: 620ms;
+}
+
+/* The display panel. It sits behind the desktop, so anything that fades out
+   fades to black, never to the page background. */
+.power-panel {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--power-black);
+  pointer-events: none;
+}
+
+/* ── Curtain ──────────────────────────────────────────────────────────────── */
+.power-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-power);
+  background: var(--power-black);
+  cursor: none;
+}
+
+.power-curtain.is-falling {
+  animation: power-curtain-fall var(--power-curtain-fall) var(--ease-standard) both;
+}
+
+/* Over the desktop the shell does the fading (shell.css, .is-asleep): stay clear until it is done. */
+.power-curtain.is-closing {
+  animation: power-curtain-fall var(--power-curtain-fall) step-end both;
+}
+
+.power-curtain.is-lifting {
+  pointer-events: none;
+  animation: power-curtain-lift var(--power-curtain-lift) var(--ease-standard) both;
+}
+
+@keyframes power-curtain-fall {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes power-curtain-lift {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ── Start-up ─────────────────────────────────────────────────────────────── */
+.boot-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-power);
+  display: grid;
+  place-items: center;
+  background: var(--power-black);
+  color: var(--power-logo);
+  cursor: none;
+  user-select: none;
+}
+
+/* The logo sits a little above the middle; the bar hangs below it without moving it. */
+.boot-stack {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  transform: translateY(-34px);
+  transition: opacity 340ms var(--ease-standard);
+}
+
+.boot-screen.is-leaving .boot-stack {
+  opacity: 0;
+}
+
+.boot-logo {
+  display: block;
+  animation: boot-logo-in 260ms var(--ease-standard) both;
+}
+
+@keyframes boot-logo-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.boot-track {
+  position: absolute;
+  top: calc(100% + 78px);
+  width: 200px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--power-bar-track);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 220ms var(--ease-standard);
+}
+
+.boot-screen.has-bar .boot-track {
+  opacity: 1;
+}
+
+.boot-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--power-bar-fill);
+  transform: translateX(-100.5%);
+}
+
+/* The real rhythm: a quick start, a long stall around a third, then a run to the end. */
+.boot-screen.has-bar .boot-fill {
+  animation: boot-progress 2600ms both;
+  animation-timing-function: linear(
+    0,
+    0.11 6%,
+    0.24 15%,
+    0.31 24%,
+    0.345 33%,
+    0.36 44%,
+    0.372 57%,
+    0.46 64%,
+    0.63 72%,
+    0.83 82%,
+    0.95 91%,
+    1
+  );
+}
+
+@keyframes boot-progress {
+  from {
+    transform: translateX(-100.5%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* ── Switched off ─────────────────────────────────────────────────────────── */
+.off-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-power);
+  display: grid;
+  place-items: center;
+  background: var(--power-black);
+  color: var(--power-off-ink);
+  cursor: none;
+  user-select: none;
+}
+
+.off-prompt {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  font-size: var(--text-base);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  /* A dark screen says nothing at first; the prompt arrives once it is clear the machine is off. */
+  animation: off-prompt-in 900ms var(--ease-standard) 1300ms both;
+}
+
+@keyframes off-prompt-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.off-text-touch {
+  display: none;
+}
+
+@media (hover: none) {
+  .off-text-keys {
+    display: none;
+  }
+
+  .off-text-touch {
+    display: inline;
+  }
+}

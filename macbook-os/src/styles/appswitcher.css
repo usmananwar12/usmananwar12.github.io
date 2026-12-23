@@ -1,0 +1,77 @@
+/* ==========================================================================
+   App switcher (components/AppSwitcher.tsx)
+   The Cmd+Tab HUD, on Option+Tab. It appears and disappears at once: the real
+   one has no entrance or exit animation, and neither does this.
+   ========================================================================== */
+.sw-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-switcher);
+  display: grid;
+  place-items: center;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+.sw-hud {
+  --sw-plate-pad: 10px;
+  --sw-name-h: 24px;
+
+  position: relative;
+  display: flex;
+  max-width: calc(100vw - 32px);
+  padding: 14px 14px calc(8px + var(--sw-name-h));
+  border-radius: 22px;
+  background: var(--material-hud);
+  -webkit-backdrop-filter: var(--blur-panel);
+  backdrop-filter: var(--blur-panel);
+  box-shadow:
+    var(--shadow-panel),
+    inset 0 0 0 0.5px var(--edge-inner);
+  color: var(--text);
+  font-size: var(--text-base);
+}
+
+.sw-app {
+  position: relative;
+  flex: none;
+  display: block;
+  padding: var(--sw-plate-pad);
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+  outline: 0;
+}
+
+/* The selected app sits on a lighter rounded-square plate. */
+.sw-app.is-selected {
+  background: var(--fill-pressed);
+}
+
+.sw-icon {
+  display: grid;
+  place-items: center;
+  width: var(--sw-icon);
+  height: var(--sw-icon);
+}
+
+/* The name hangs under the plate, centred on the icon, and may run wider than it. */
+.sw-name {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  max-width: calc(var(--sw-icon) + var(--sw-plate-pad) * 2 + 24px);
+  height: var(--sw-name-h);
+  padding-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  line-height: 20px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}

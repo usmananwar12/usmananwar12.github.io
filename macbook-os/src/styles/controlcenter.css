@@ -1,0 +1,489 @@
+/* ==========================================================================
+   Control Center (components/ControlCenter.tsx)
+   A glass panel hanging from the right end of the menu bar. Modules sit on a
+   four-column grid: connectivity 2x2, Focus 2x1, small tiles 1x1, sliders wide.
+   ========================================================================== */
+.ctrl {
+  /* Local tokens: nothing in tokens.css covers these. */
+  --ctrl-gap: 12px;
+  --ctrl-tile-radius: 13px;
+  --ctrl-knob: 22px;
+  --ctrl-round-off: rgba(255, 255, 255, 0.16);
+  --ctrl-round-glyph: rgba(255, 255, 255, 0.92);
+  --ctrl-track: rgba(0, 0, 0, 0.22);
+  --ctrl-track-edge: rgba(255, 255, 255, 0.07);
+  --ctrl-fill: rgba(255, 255, 255, 0.94);
+  --ctrl-fill-glyph: rgba(0, 0, 0, 0.56);
+  --ctrl-lit: rgba(255, 255, 255, 0.92); /* a tile or round button that is switched on */
+  --ctrl-lit-text: rgba(0, 0, 0, 0.84);
+  --ctrl-tile-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.07), 0 1px 3px rgba(0, 0, 0, 0.14);
+
+  position: fixed;
+  top: calc(var(--menubar-h) + 8px);
+  right: 8px;
+  z-index: var(--z-panel);
+  width: min(330px, calc(100vw - 16px));
+  max-height: calc(100vh - var(--menubar-h) - 16px);
+  max-height: calc(100dvh - var(--menubar-h) - 16px);
+  padding: var(--ctrl-gap);
+  overflow-y: auto;
+  scrollbar-width: none;
+  border-radius: var(--radius-panel);
+  background: var(--material-panel);
+  -webkit-backdrop-filter: var(--blur-panel);
+  backdrop-filter: var(--blur-panel);
+  box-shadow: var(--shadow-panel), inset 0 0 0 0.5px var(--edge-inner);
+  color: var(--text);
+  font-size: var(--text-base);
+  line-height: 1.2;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+  /* It grows out of the menu bar item that opened it. */
+  transform-origin: calc(100% - 56px) -8px;
+  animation:
+    ctrl-grow var(--spring-snappy-duration) var(--spring-snappy) both,
+    ctrl-fade var(--duration-fast) var(--ease-out) both;
+}
+
+.ctrl::-webkit-scrollbar {
+  display: none;
+}
+
+.ctrl.is-closing {
+  pointer-events: none;
+  animation: ctrl-leave 140ms var(--ease-in) both;
+}
+
+@keyframes ctrl-grow {
+  from {
+    transform: scale(0.92);
+  }
+}
+
+@keyframes ctrl-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ctrl-leave {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+:root[data-theme='light'] .ctrl {
+  --ctrl-round-off: rgba(0, 0, 0, 0.1);
+  --ctrl-round-glyph: rgba(0, 0, 0, 0.78);
+  --ctrl-track: rgba(0, 0, 0, 0.1);
+  --ctrl-track-edge: rgba(0, 0, 0, 0.04);
+  --ctrl-fill: #ffffff;
+  --ctrl-fill-glyph: rgba(0, 0, 0, 0.5);
+  --ctrl-lit: #ffffff;
+  --ctrl-lit-text: rgba(0, 0, 0, 0.86);
+  --ctrl-tile-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.5), 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.ctrl__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ctrl-gap);
+}
+
+/* ── Tiles ────────────────────────────────────────────────────────────── */
+.ctrl-tile {
+  position: relative;
+  margin: 0;
+  border: 0;
+  border-radius: var(--ctrl-tile-radius);
+  background: var(--material-tile);
+  box-shadow: var(--ctrl-tile-shadow);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  outline: none;
+}
+
+.ctrl button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ctrl button:focus-visible,
+.ctrl-slider:focus-visible {
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+.ctrl-tile:focus-visible {
+  box-shadow: var(--ctrl-tile-shadow), 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+/* ── Round toggles ────────────────────────────────────────────────────── */
+.ctrl-round {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ctrl-round-off);
+  color: var(--ctrl-round-glyph);
+  outline: none;
+  cursor: default;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    transform var(--spring-snappy-duration) var(--spring-snappy);
+}
+
+.ctrl-round.is-on {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.ctrl-round.is-focus.is-on {
+  background: var(--sys-indigo);
+}
+
+.ctrl-round.is-lit {
+  background: var(--ctrl-lit);
+  color: var(--ctrl-lit-text);
+}
+
+.ctrl-row:active .ctrl-round,
+.ctrl-focus:active .ctrl-round,
+.ctrl-round--button:active {
+  transform: scale(0.9);
+  transition-duration: var(--duration-fast), var(--duration-fast), var(--duration-instant);
+  transition-timing-function: var(--ease-standard), var(--ease-standard), var(--ease-out);
+}
+
+/* ── Connectivity ─────────────────────────────────────────────────────── */
+.ctrl-connectivity {
+  grid-column: span 2;
+  grid-row: span 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 11px 10px;
+}
+
+.ctrl-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  outline: none;
+  cursor: default;
+}
+
+.ctrl-row__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ctrl-row__label {
+  font-weight: 600;
+  line-height: 15px;
+  letter-spacing: -0.01em;
+}
+
+.ctrl-row__status {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Focus ────────────────────────────────────────────────────────────── */
+.ctrl-focus {
+  grid-column: span 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Two columns wide, one small tile tall. */
+  aspect-ratio: 2.178 / 1;
+  padding: 0 10px;
+}
+
+/* ── Small square tiles ───────────────────────────────────────────────── */
+.ctrl-small {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  aspect-ratio: 1;
+  padding: 7px 2px 5px;
+  text-align: center;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    transform var(--spring-snappy-duration) var(--spring-snappy);
+}
+
+.ctrl-small__glyph {
+  display: grid;
+  place-items: center;
+  height: 22px;
+}
+
+.ctrl-small__label {
+  max-width: 100%;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 12px;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+
+.ctrl-small.is-on {
+  background: var(--ctrl-lit);
+  color: var(--ctrl-lit-text);
+}
+
+.ctrl-small:active {
+  transform: scale(0.95);
+  transition-duration: var(--duration-fast), var(--duration-fast), var(--duration-instant);
+  transition-timing-function: var(--ease-standard), var(--ease-standard), var(--ease-out);
+}
+
+:root[data-theme='light'] .ctrl-small:not(.is-on) {
+  color: rgba(0, 0, 0, 0.62);
+}
+
+:root[data-theme='light'] .ctrl-small.is-on {
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+:root[data-theme='light'] .ctrl-small.is-on .ctrl-small__glyph {
+  color: var(--accent);
+}
+
+/* ── Slider modules ───────────────────────────────────────────────────── */
+.ctrl-module {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px 12px;
+}
+
+.ctrl-module__title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: -0.01em;
+}
+
+.ctrl-module__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ctrl-display {
+  grid-column: span 3;
+}
+
+.ctrl-sound {
+  grid-column: 1 / -1;
+}
+
+.ctrl-slider {
+  position: relative;
+  flex: 1;
+  height: var(--ctrl-knob);
+  border-radius: 999px;
+  background: var(--ctrl-track);
+  box-shadow: inset 0 0 0 0.5px var(--ctrl-track-edge);
+  container-type: inline-size;
+  outline: none;
+  touch-action: none;
+}
+
+.ctrl-slider:focus-visible {
+  box-shadow: inset 0 0 0 0.5px var(--ctrl-track-edge), 0 0 0 3px rgba(var(--accent-rgb), 0.5);
+}
+
+.ctrl-slider__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ctrl-fill);
+  clip-path: inset(0 calc((100% - var(--ctrl-knob)) * (1 - var(--t, 0))) 0 0 round 999px);
+  transition: clip-path 140ms var(--ease-out), opacity var(--duration-fast) var(--ease-standard);
+}
+
+.ctrl-slider__knob {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ctrl-knob);
+  height: var(--ctrl-knob);
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 0.5px 1px rgba(0, 0, 0, 0.16), 0 2px 5px rgba(0, 0, 0, 0.22);
+  transform: translateX(calc((100cqw - var(--ctrl-knob)) * var(--t, 0)));
+  transition: transform 140ms var(--ease-out);
+}
+
+/* Once the pointer is moving, the knob is glued to it: no easing in between. */
+.ctrl-slider.is-dragging .ctrl-slider__fill,
+.ctrl-slider.is-dragging .ctrl-slider__knob {
+  transition-duration: 0s;
+}
+
+.ctrl-slider__glyph {
+  position: absolute;
+  top: 0;
+  left: 5px;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  color: var(--ctrl-fill-glyph);
+  pointer-events: none;
+}
+
+.ctrl-sound.is-muted .ctrl-slider__fill {
+  opacity: 0.5;
+}
+
+/* ── Now Playing ──────────────────────────────────────────────────────── */
+.ctrl-nowplaying {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px 10px 10px;
+}
+
+.ctrl-nowplaying__open {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  outline: none;
+  cursor: default;
+}
+
+.ctrl-artwork {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--fill-control);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.2);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.ctrl-artwork.is-empty {
+  box-shadow: none;
+  color: var(--text-subtle);
+}
+
+.ctrl-artwork img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ctrl-nowplaying__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ctrl-nowplaying__title,
+.ctrl-nowplaying__artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctrl-nowplaying__title {
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: -0.01em;
+}
+
+.ctrl-nowplaying__title.is-empty {
+  color: var(--text-muted);
+}
+
+.ctrl-nowplaying__artist {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 15px;
+}
+
+.ctrl-transport {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ctrl-transport__btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  outline: none;
+  cursor: default;
+  transition:
+    background-color var(--duration-instant) var(--ease-standard),
+    transform var(--spring-snappy-duration) var(--spring-snappy);
+}
+
+.ctrl-transport__btn:disabled {
+  color: var(--text-subtle);
+}
+
+@media (hover: hover) {
+  .ctrl-transport__btn:not(:disabled):hover {
+    background: var(--fill-hover);
+  }
+}
+
+.ctrl-transport__btn:not(:disabled):active {
+  background: var(--fill-pressed);
+  transform: scale(0.88);
+  transition-duration: var(--duration-instant);
+  transition-timing-function: var(--ease-out);
+}
